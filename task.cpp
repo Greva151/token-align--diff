@@ -66,11 +66,93 @@
  */
 
 #include <iostream>
-#include <stdlib.h>
 
-using namespace std;
+////////////////////////////////////////////////////////
+/// Definizione della struttura dati Needleman–Wunsch
+////////////////////////////////////////////////////////
+
+/* Match      = ↘ diagonale   +1
+ * Substitute = ↘ diagonale   -1
+ * Delete     = ↓ da sopra    -1
+ * Insert     = → da sinistra -1 */
+
+enum class Move : char { None, Match, Substitute, Delete, Insert };
+
+/* tutti i valori si sommano */
+const int MATCH_SCORE = 1;
+const int MISMATCH_PENALTY = -1;
+const int GAP_PENALTY = -1;
+
+struct AlignmentTable {
+  int **score;
+  Move **move;
+  int rows; /* dimensione prima stringa + 1 */
+  int cols; /* dimensione seconda stringa + 1 */
+};
+
+////////////////////////////////////////////////////////
+/// Implementazione Needleman–Wunsch algorithm
+////////////////////////////////////////////////////////
+
+AlignmentTable *createAlignmentTable(const int rows, const int cols) {
+  AlignmentTable *table = new AlignmentTable;
+
+  table->rows = rows + 1;
+  table->cols = cols + 1;
+
+  table->score = new int *[table->rows];
+  for (int i = 0; i < table->rows; ++i)
+    table->score[i] = new int[table->cols](); /* inizializzo tutto a 0 */
+
+  table->move = new Move *[table->rows];
+  for (int i = 0; i < table->rows; ++i)
+    /* potrei anche non inizializzare tutto a 0 in questo caso */
+    table->move[i] = new Move[table->cols]();
+
+  return table;
+}
+
+void deleteAlignmentTable(AlignmentTable *const table) {
+  for (int i = 0; i < table->rows; ++i)
+    delete[] table->score[i];
+  delete[] table->score;
+
+  for (int i = 0; i < table->rows; ++i)
+    delete[] table->move[i];
+  delete[] table->move;
+
+  delete table;
+}
+
+/* inizializzo i bordi della tabella per l'allineamento globale */
+void initBorders(AlignmentTable *const table) {
+  for (int i = 0; i < table->rows; ++i)
+    table->score[i][0] = i * GAP_PENALTY;
+  for (int j = 0; j < table->cols; ++j)
+    table->score[0][j] = j * GAP_PENALTY;
+
+  for (int i = 1; i < table->rows; ++i)
+    table->move[i][0] = Move::Delete;
+  for (int j = 1; j < table->cols; ++j)
+    table->move[0][j] = Move::Insert;
+
+  table->move[0][0] = Move::None;
+}
+
+void needlemanWunsch(const char *s1, const char *s2, const int size1,
+                     const int size2) {
+  AlignmentTable *table = createAlignmentTable(size1, size2);
+
+  initBorders(table);
+
+  deleteAlignmentTable(table);
+}
+
+////////////////////////////////////////////////////////
+/// MAIN
+////////////////////////////////////////////////////////
 
 int main(void) {
-  cout << "ciao mondo!" << endl;
+  std::cout << "ciao mondo!" << std::endl;
   return 0;
 }
