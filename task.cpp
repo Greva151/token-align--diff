@@ -65,6 +65,7 @@
  * allineare lettera per lettera, allinei "pezzi di codice"
  */
 
+#include <cassert>
 #include <cstring>
 #include <iomanip> /* per la stampa della tabella */
 #include <iostream>
@@ -99,7 +100,8 @@ struct AlignmentTable {
 /// Implementazione Needleman–Wunsch algorithm
 ////////////////////////////////////////////////////////
 
-void printTableHeader(const AlignmentTable *const table, const char *str) {
+void printTableHeader(const AlignmentTable *const table,
+                      const char *const str) {
   std::cout << std::endl;
   /* la ε occupa 2 byte ma 1 sola colonna a schermo*/
   std::cout << std::setw(CELL_WIDTH * 2 + 1) << "ε";
@@ -116,8 +118,8 @@ void printRowLabel(const int row, const char *str) {
     std::cout << std::setw(CELL_WIDTH) << str[row - 1];
 }
 
-void printScoreTable(const AlignmentTable *const table, const char *str1,
-                     const char *str2) {
+void printScoreTable(const AlignmentTable *const table, const char *const str1,
+                     const char *const str2) {
   std::cout << std::showpos; /* mostra i segni dei numeri */
 
   printTableHeader(table, str2);
@@ -134,7 +136,7 @@ void printScoreTable(const AlignmentTable *const table, const char *str1,
 }
 
 /* serve per la stampa della tabella */
-char moveToChar(Move move) {
+char moveToChar(const Move move) {
   switch (move) {
   case Move::Match:
     return 'M';
@@ -146,9 +148,10 @@ char moveToChar(Move move) {
     return 'I';
   case Move::None:
     return '-';
-  default:
-    return '*';
   }
+  /* caso in cui non dovremmo mai trovarci */
+  assert(false);
+  return '?';
 }
 
 void printMoveTable(const AlignmentTable *const table, const char *str1,
@@ -221,29 +224,40 @@ void reverseString(char *const str, const int size) {
 }
 
 /* chi chiama `backtrack` deve sapere che `up` e `down` devono essere grandi
- * almeno `size1 + size2 + 1` altrimenti scrive fuori dalla memoria*/
+ * almeno `strlen(str1) + strlen(str2) + 1` altrimenti scrive fuori dalla
+ * memoria*/
 int backtrack(const AlignmentTable *const table, const char *const str1,
               const char *const str2, char *const up, char *const down) {
-  int i = table->rows;
-  int j = table->cols;
+  int i = table->rows - 1;
+  int j = table->cols - 1;
   int length = 0;
 
   /* continuo fino a quando non sono in (0, 0) */
   while (table->move[i][j] != Move::None) {
-    if (table->move[i][j] == Move::Match ||
-        table->move[i][j] == Move::Substitute) {
+    switch (table->move[i][j]) {
+    case Move::Match:
+    case Move::Substitute:
       up[length] = str1[i - 1];
       down[length] = str2[j - 1];
       --i;
       --j;
-    } else if (table->move[i][j] == Move::Delete) {
+      break;
+    case Move::Delete:
       up[length] = str1[i - 1];
       down[length] = '-';
       --i;
-    } else {
+      break;
+    case Move::Insert:
       up[length] = '-';
       down[length] = str2[j - 1];
       --j;
+      break;
+    /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo l'assert
+     * proprio per evitare che se per un bug ci dovessi arrivare, il programma
+     * si ferma subito */
+    case Move::None:
+      assert(false);
+      break;
     }
     ++length;
   }
@@ -257,12 +271,8 @@ int backtrack(const AlignmentTable *const table, const char *const str1,
   return length;
 }
 
-void needlemanWunsch(const char *str1, const char *str2, const int size1,
-                     const int size2) {
-  AlignmentTable *table = createAlignmentTable(size1, size2);
-
-  initBorders(table);
-
+void fillTable(AlignmentTable *const table, const char *const str1,
+               const char *const str2) {
   /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si cambia
    * solo con > stretto)*/
   for (int i = 1; i < table->rows; ++i)
@@ -290,6 +300,15 @@ void needlemanWunsch(const char *str1, const char *str2, const int size1,
       table->score[i][j] = best;
       table->move[i][j] = bestMove;
     }
+}
+
+void needlemanWunsch(const char *const str1, const char *const str2,
+                     const int size1, const int size2) {
+  AlignmentTable *table = createAlignmentTable(size1, size2);
+
+  initBorders(table);
+
+  fillTable(table, str1, str2);
 
   printScoreTable(table, str1, str2);
   printMoveTable(table, str1, str2);
