@@ -207,6 +207,56 @@ void initBorders(AlignmentTable *const table) {
   table->move[0][0] = Move::None;
 }
 
+void reverseString(char *const str, const int size) {
+  int i = 0;
+  int j = size - 1;
+
+  while (i < j) {
+    char tmp = str[j];
+    str[j] = str[i];
+    str[i] = tmp;
+    ++i;
+    --j;
+  }
+}
+
+/* chi chiama `backtrack` deve sapere che `up` e `down` devono essere grandi
+ * almeno `size1 + size2 + 1` altrimenti scrive fuori dalla memoria*/
+int backtrack(const AlignmentTable *const table, const char *const str1,
+              const char *const str2, char *const up, char *const down) {
+  int i = table->rows;
+  int j = table->cols;
+  int length = 0;
+
+  /* continuo fino a quando non sono in (0, 0) */
+  while (table->move[i][j] != Move::None) {
+    if (table->move[i][j] == Move::Match ||
+        table->move[i][j] == Move::Substitute) {
+      up[length] = str1[i - 1];
+      down[length] = str2[j - 1];
+      --i;
+      --j;
+    } else if (table->move[i][j] == Move::Delete) {
+      up[length] = str1[i - 1];
+      down[length] = '-';
+      --i;
+    } else {
+      up[length] = '-';
+      down[length] = str2[j - 1];
+      --j;
+    }
+    ++length;
+  }
+
+  reverseString(up, length);
+  reverseString(down, length);
+
+  up[length] = '\0';
+  down[length] = '\0';
+
+  return length;
+}
+
 void needlemanWunsch(const char *str1, const char *str2, const int size1,
                      const int size2) {
   AlignmentTable *table = createAlignmentTable(size1, size2);
@@ -244,6 +294,21 @@ void needlemanWunsch(const char *str1, const char *str2, const int size1,
   printScoreTable(table, str1, str2);
   printMoveTable(table, str1, str2);
 
+  char *const topRow = new char[size1 + size2 + 1];
+  char *const bottomRow = new char[size1 + size2 + 1];
+
+  int size = backtrack(table, str1, str2, topRow, bottomRow);
+
+  for (int i = 0; i < size; ++i)
+    std::cout << topRow[i] << " ";
+  std::cout << std::endl;
+
+  for (int i = 0; i < size; ++i)
+    std::cout << bottomRow[i] << " ";
+  std::cout << std::endl;
+
+  delete[] topRow;
+  delete[] bottomRow;
   deleteAlignmentTable(table);
 }
 
@@ -251,7 +316,7 @@ void needlemanWunsch(const char *str1, const char *str2, const int size1,
 /// MAIN
 ////////////////////////////////////////////////////////
 
-int main(void) {
+int main() {
   const char *str1 = "GATO";
   const char *str2 = "GATTO";
 
