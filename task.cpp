@@ -65,8 +65,12 @@
  * allineare lettera per lettera, allinei "pezzi di codice"
  */
 
+#include <cstring>
 #include <iomanip> /* per la stampa della tabella */
 #include <iostream>
+
+/* padding per la stampa della tabella */
+const int CELL_WIDTH = 6;
 
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati Needleman–Wunsch
@@ -95,21 +99,31 @@ struct AlignmentTable {
 /// Implementazione Needleman–Wunsch algorithm
 ////////////////////////////////////////////////////////
 
-void printTable(const AlignmentTable *const table, const char *str1,
-                const char *str2) {
-  const int CELL_WIDTH = 6;
-  std::cout << std::showpos; /* mostra i segni dei numeri */
+void printTableHeader(const AlignmentTable *const table, const char *str) {
   std::cout << std::endl;
-  /* la ε occupe 2 byte ma 1 sola colonna a schermo*/
+  /* la ε occupa 2 byte ma 1 sola colonna a schermo*/
   std::cout << std::setw(CELL_WIDTH * 2 + 1) << "ε";
 
   for (int j = 0; j < table->cols - 1; ++j)
-    std::cout << std::setw(CELL_WIDTH) << str2[j];
+    std::cout << std::setw(CELL_WIDTH) << str[j];
   std::cout << std::endl;
+}
+
+void printRowLabel(const int row, const char *str) {
+  if (row == 0)
+    std::cout << std::setw(CELL_WIDTH + 1) << "ε";
+  else
+    std::cout << std::setw(CELL_WIDTH) << str[row - 1];
+}
+
+void printScoreTable(const AlignmentTable *const table, const char *str1,
+                     const char *str2) {
+  std::cout << std::showpos; /* mostra i segni dei numeri */
+
+  printTableHeader(table, str2);
 
   for (int i = 0; i < table->rows; ++i) {
-    (i == 0) ? std::cout << std::setw(CELL_WIDTH + 1) << "ε"
-             : std::cout << std::setw(CELL_WIDTH) << str1[i - 1];
+    printRowLabel(i, str1);
     for (int j = 0; j < table->cols; ++j)
       std::cout << std::setw(CELL_WIDTH) << table->score[i][j];
     std::cout << std::endl;
@@ -117,6 +131,35 @@ void printTable(const AlignmentTable *const table, const char *str1,
 
   /* smette di mostrare il segno di tutti i numeri*/
   std::cout << std::noshowpos;
+}
+
+/* serve per la stampa della tabella */
+char moveToChar(Move move) {
+  switch (move) {
+  case Move::Match:
+    return 'M';
+  case Move::Substitute:
+    return 'S';
+  case Move::Delete:
+    return 'D';
+  case Move::Insert:
+    return 'I';
+  case Move::None:
+    return '-';
+  default:
+    return '*';
+  }
+}
+
+void printMoveTable(const AlignmentTable *const table, const char *str1,
+                    const char *str2) {
+  printTableHeader(table, str2);
+  for (int i = 0; i < table->rows; ++i) {
+    printRowLabel(i, str1);
+    for (int j = 0; j < table->cols; ++j)
+      std::cout << std::setw(CELL_WIDTH) << moveToChar(table->move[i][j]);
+    std::cout << std::endl;
+  }
 }
 
 AlignmentTable *createAlignmentTable(const int rows, const int cols) {
@@ -198,7 +241,8 @@ void needlemanWunsch(const char *str1, const char *str2, const int size1,
       table->move[i][j] = bestMove;
     }
 
-  printTable(table, str1, str2);
+  printScoreTable(table, str1, str2);
+  printMoveTable(table, str1, str2);
 
   deleteAlignmentTable(table);
 }
@@ -211,7 +255,7 @@ int main(void) {
   const char *str1 = "GATO";
   const char *str2 = "GATTO";
 
-  needlemanWunsch(str1, str2, 4, 5);
+  needlemanWunsch(str1, str2, strlen(str1), strlen(str2));
 
   return 0;
 }
