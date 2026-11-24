@@ -66,12 +66,147 @@
  */
 
 #include <cassert>
-#include <cstring>
+#include <fstream>
 #include <iomanip> /* per la stampa della tabella */
 #include <iostream>
 
 /* padding per la stampa della tabella */
 const int CELL_WIDTH = 6;
+/* dimensione iniziale del TokenVector */
+const int INITIAL_CAPACITY = 16;
+
+////////////////////////////////////////////////////////
+/// Definizione della struttura dati per i Token
+////////////////////////////////////////////////////////
+
+enum class TokenType : char {
+  Keyword,
+  Identifier,
+  Operator,
+  Number,
+  Punctuation
+};
+
+/* non faccio una copia dei caratteri letti ma mi salvo dove inizia il mio token
+ * e quanto è lungo */
+struct Token {
+  int start;
+  int length;
+  TokenType type;
+  int row;
+};
+
+////////////////////////////////////////////////////////
+/// Funzioni e strutture dati ausiliarie
+////////////////////////////////////////////////////////
+
+struct TokenVector {
+  Token *tokens;
+  int count;
+  int capacity;
+};
+
+TokenVector *createTokenVector(const int capacity = INITIAL_CAPACITY) {
+  /* nel caso in cui a venga passato `capacity = 0` */
+  assert(capacity > 1);
+
+  TokenVector *const vector = new TokenVector;
+  vector->capacity = capacity;
+  vector->tokens = new Token[vector->capacity];
+  vector->count = 0;
+  return vector;
+}
+
+void deleteTokenVector(TokenVector *const vector) {
+  delete[] vector->tokens;
+  delete vector;
+}
+
+void addToken(TokenVector *const vector, const Token t) {
+  if (vector->count == vector->capacity) {
+    Token *newTokens = new Token[vector->capacity * 2];
+
+    for (int i = 0; i < vector->capacity; ++i)
+      newTokens[i] = vector->tokens[i];
+
+    vector->capacity *= 2;
+    delete[] vector->tokens;
+    vector->tokens = newTokens;
+  }
+
+  vector->tokens[vector->count] = t;
+  ++vector->count;
+}
+
+bool isSpaceOrTab(const char &character) {
+  if (character == ' ' || character == '\t')
+    return true;
+  return false;
+}
+
+TokenVector *tokenizer(const char *const str) {
+  TokenVector *vector = createTokenVector();
+  /* mi dice dove sono arrivato a leggere la stringa*/
+  int pos = 0;
+  /* mi indica la riga */
+  int row = 0;
+
+  while (str[pos] != '\0') {
+    if (str[pos] == '\n')
+      ++row;
+    else if () {
+    }
+
+    ++pos;
+  }
+
+  return vector;
+}
+
+int stringLength(const char *const str) {
+  int length = 0;
+  while (str[length] != '\0') {
+    ++length;
+  }
+  return length;
+}
+
+////////////////////////////////////////////////////////
+/// Funzioni per la lettura da file
+////////////////////////////////////////////////////////
+
+/* passo la dimensione per riferimento perché così posso salvarmi la dimensione
+ * della stringa senza ritornarla, chi chiama la funzione si deve ricordare di
+ * deallocare la stringa che contiene il file letto */
+char *openAndReadFile(const char *const name, int &length) {
+  /* apre il file in modalità binaria leggendo e scrivendo i byte esatti senza
+   * alcuna traduzione automatica dei caratteri di fine riga*/
+  std::ifstream file(name, std::ios::binary);
+
+  if (!file.is_open()) {
+    std::cerr << "Errore: apertura file '" << name << "'" << std::endl;
+    return nullptr;
+  }
+
+  /* va alla fine del file, mi serve per sapere la dimensione totale */
+  file.seekg(0, std::ios::end);
+  /* mi restituisce la dimensione totale del file */
+  length = file.tellg();
+  /* torno all'inizio del file */
+  file.seekg(0, std::ios::beg);
+  /* aggiungi il `+1` per fare spazio a `\0` */
+  char *str = new char[length + 1];
+
+  if (file.read(str, length))
+    str[length] = '\0';
+  else {
+    std::cerr << "Errore: lettura del file '" << name << "'" << std::endl;
+    delete[] str;
+    return nullptr;
+  }
+
+  return str;
+}
 
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati Needleman–Wunsch
@@ -96,9 +231,9 @@ struct AlignmentTable {
   int cols; /* dimensione seconda stringa + 1 */
 };
 
-////////////////////////////////////////////////////////
-/// Implementazione Needleman–Wunsch algorithm
-////////////////////////////////////////////////////////
+/////////////////////////////////////////////////////////////
+/// Implementazione Needleman–Wunsch algorithm per stringhe
+/////////////////////////////////////////////////////////////
 
 void printTableHeader(const AlignmentTable *const table,
                       const char *const str) {
@@ -335,11 +470,22 @@ void needlemanWunsch(const char *const str1, const char *const str2,
 /// MAIN
 ////////////////////////////////////////////////////////
 
-int main() {
-  const char *str1 = "GATO";
-  const char *str2 = "GATTO";
+int main(int argc, char **argv) {
+  if (argc != 3) {
+    std::cerr << "Errore: mancano dei parametri '" << argv[0]
+              << " nome1.txt nome2.txt'" << std::endl;
+    return 1;
+  }
 
-  needlemanWunsch(str1, str2, strlen(str1), strlen(str2));
+  int length;
+  char *str = openAndReadFile(argv[1], length);
+
+  if (str == nullptr)
+    return 1;
+
+  std::cout << length << std::endl;
+
+  delete[] str;
 
   return 0;
 }
