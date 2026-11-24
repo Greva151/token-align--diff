@@ -65,6 +65,7 @@
  * allineare lettera per lettera, allinei "pezzi di codice"
  */
 
+#include <iomanip> /* per la stampa della tabella */
 #include <iostream>
 
 ////////////////////////////////////////////////////////
@@ -93,6 +94,30 @@ struct AlignmentTable {
 ////////////////////////////////////////////////////////
 /// Implementazione Needleman–Wunsch algorithm
 ////////////////////////////////////////////////////////
+
+void printTable(const AlignmentTable *const table, const char *str1,
+                const char *str2) {
+  const int CELL_WIDTH = 6;
+  std::cout << std::showpos; /* mostra i segni dei numeri */
+  std::cout << std::endl;
+  /* la ε occupe 2 byte ma 1 sola colonna a schermo*/
+  std::cout << std::setw(CELL_WIDTH * 2 + 1) << "ε";
+
+  for (int j = 0; j < table->cols - 1; ++j)
+    std::cout << std::setw(CELL_WIDTH) << str2[j];
+  std::cout << std::endl;
+
+  for (int i = 0; i < table->rows; ++i) {
+    (i == 0) ? std::cout << std::setw(CELL_WIDTH + 1) << "ε"
+             : std::cout << std::setw(CELL_WIDTH) << str1[i - 1];
+    for (int j = 0; j < table->cols; ++j)
+      std::cout << std::setw(CELL_WIDTH) << table->score[i][j];
+    std::cout << std::endl;
+  }
+
+  /* smette di mostrare il segno di tutti i numeri*/
+  std::cout << std::noshowpos;
+}
 
 AlignmentTable *createAlignmentTable(const int rows, const int cols) {
   AlignmentTable *table = new AlignmentTable;
@@ -139,11 +164,41 @@ void initBorders(AlignmentTable *const table) {
   table->move[0][0] = Move::None;
 }
 
-void needlemanWunsch(const char *s1, const char *s2, const int size1,
+void needlemanWunsch(const char *str1, const char *str2, const int size1,
                      const int size2) {
   AlignmentTable *table = createAlignmentTable(size1, size2);
 
   initBorders(table);
+
+  /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si cambia
+   * solo con > stretto)*/
+  for (int i = 1; i < table->rows; ++i)
+    for (int j = 1; j < table->cols; ++j) {
+      bool isMatch = (str1[i - 1] == str2[j - 1]);
+
+      int diagonal = table->score[i - 1][j - 1] +
+                     (isMatch ? MATCH_SCORE : MISMATCH_PENALTY);
+      int up = table->score[i - 1][j] + GAP_PENALTY;
+      int left = table->score[i][j - 1] + GAP_PENALTY;
+
+      int best = diagonal;
+      Move bestMove = isMatch ? Move::Match : Move::Substitute;
+
+      if (up > best) {
+        best = up;
+        bestMove = Move::Delete;
+      }
+
+      if (left > best) {
+        best = left;
+        bestMove = Move::Insert;
+      }
+
+      table->score[i][j] = best;
+      table->move[i][j] = bestMove;
+    }
+
+  printTable(table, str1, str2);
 
   deleteAlignmentTable(table);
 }
@@ -153,6 +208,10 @@ void needlemanWunsch(const char *s1, const char *s2, const int size1,
 ////////////////////////////////////////////////////////
 
 int main(void) {
-  std::cout << "ciao mondo!" << std::endl;
+  const char *str1 = "GATO";
+  const char *str2 = "GATTO";
+
+  needlemanWunsch(str1, str2, 4, 5);
+
   return 0;
 }
