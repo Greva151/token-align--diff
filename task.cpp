@@ -197,15 +197,33 @@ TokenVector *tokenizer(const char *const str) {
   TokenVector *vector = createTokenVector();
   /* mi dice dove sono arrivato a leggere la stringa */
   int pos = 0;
-  /* mi indica la riga, inizio a contare da 1
-   * perché la maggior parte degli editor di testo non iniziano a contare da 0
-   */
-  int row = 0;
+  /* mi indica la riga, inizio a contare da 1 perché la maggior parte degli
+   * editor di testo non iniziano a contare da 0 */
+  int row = 1;
+  char character = str[row];
+  State state = State::Start;
 
-  bool isCreatingToken = false;
-  Token *newToken = nullptr;
-
-  while (str[pos] != '\0') {
+  while (true) {
+    switch (state) {
+    case State::Start:
+      break;
+    case State::Identifier:
+      break;
+    case State::Number:
+      break;
+    case State::Slash:
+      break;
+    case State::LineComment:
+      break;
+    case State::BlockComment:
+      break;
+    case State::BlockCommentStar:
+      break;
+    case State::String:
+      break;
+    case State::StringEscape:
+      break;
+    }
   }
 
   return vector;
@@ -228,7 +246,7 @@ int stringLength(const char *const str) {
  * deallocare la stringa che contiene il file letto */
 char *openAndReadFile(const char *const name, int &length) {
   /* apre il file in modalità binaria leggendo e scrivendo i byte esatti senza
-   * alcuna traduzione automatica dei caratteri di fine riga*/
+   * alcuna traduzione automatica dei caratteri di fine riga */
   std::ifstream file(name, std::ios::binary);
 
   if (!file.is_open()) {
@@ -314,7 +332,7 @@ void printScoreTable(const AlignmentTable *const table, const char *const str1,
     std::cout << std::endl;
   }
 
-  /* smette di mostrare il segno di tutti i numeri*/
+  /* smette di mostrare il segno di tutti i numeri */
   std::cout << std::noshowpos;
 }
 
@@ -406,9 +424,9 @@ void reverseString(char *const str, const int size) {
   }
 }
 
-/* chi chiama `backtrack` deve sapere che `up` e `down` devono essere grandi
- * almeno `strlen(str1) + strlen(str2) + 1` altrimenti scrive fuori dalla
- * memoria*/
+/* chi chiama `backtrack` deve sapere che `up` e `down` devono essere
+ * grandi almeno `strlen(str1) + strlen(str2) + 1` altrimenti scrive
+ * fuori dalla memoria */
 int backtrack(const AlignmentTable *const table, const char *const str1,
               const char *const str2, char *const up, char *const down) {
   int i = table->rows - 1;
@@ -435,9 +453,9 @@ int backtrack(const AlignmentTable *const table, const char *const str1,
       down[length] = str2[j - 1];
       --j;
       break;
-    /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo l'assert
-     * proprio per evitare che se per un bug ci dovessi arrivare, il programma
-     * si ferma subito */
+    /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo
+     * l'assert proprio per evitare che se per un bug ci dovessi
+     * arrivare, il programma si ferma subito */
     case Move::None:
       assert(false);
       break;
@@ -456,8 +474,8 @@ int backtrack(const AlignmentTable *const table, const char *const str1,
 
 void fillTable(AlignmentTable *const table, const char *const str1,
                const char *const str2) {
-  /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si cambia
-   * solo con > stretto)*/
+  /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si
+   * cambia solo con > stretto)*/
   for (int i = 1; i < table->rows; ++i)
     for (int j = 1; j < table->cols; ++j) {
       bool isMatch = (str1[i - 1] == str2[j - 1]);
