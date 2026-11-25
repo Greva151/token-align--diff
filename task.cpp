@@ -101,7 +101,7 @@ struct Token {
 ////////////////////////////////////////////////////////
 
 struct TokenVector {
-  Token *tokens;
+  Token **tokens;
   int count;
   int capacity;
 };
@@ -112,19 +112,21 @@ TokenVector *createTokenVector(const int capacity = INITIAL_CAPACITY) {
 
   TokenVector *const vector = new TokenVector;
   vector->capacity = capacity;
-  vector->tokens = new Token[vector->capacity];
+  vector->tokens = new Token *[vector->capacity];
   vector->count = 0;
   return vector;
 }
 
 void deleteTokenVector(TokenVector *const vector) {
+  for (int i = 0; i < vector->count; ++i)
+    delete vector->tokens[i];
   delete[] vector->tokens;
   delete vector;
 }
 
-void addToken(TokenVector *const vector, const Token t) {
+void addToken(TokenVector *const vector, Token *const t) {
   if (vector->count == vector->capacity) {
-    Token *newTokens = new Token[vector->capacity * 2];
+    Token **newTokens = new Token *[vector->capacity * 2];
 
     for (int i = 0; i < vector->capacity; ++i)
       newTokens[i] = vector->tokens[i];
@@ -144,6 +146,17 @@ bool isSpaceOrTab(const char &character) {
   return false;
 }
 
+bool isCharacter(const char &character) {
+  if (character >= 'a' && character <= 'z')
+    return true;
+  if (character >= 'A' && character <= 'Z')
+    return true;
+  return false;
+}
+
+/* per ora crea ogni token come sequenza di caratteri,
+ * quindi appena incontra uno spazio chiude il token
+ * in creazione */
 TokenVector *tokenizer(const char *const str) {
   TokenVector *vector = createTokenVector();
   /* mi dice dove sono arrivato a leggere la stringa*/
@@ -151,12 +164,20 @@ TokenVector *tokenizer(const char *const str) {
   /* mi indica la riga */
   int row = 0;
 
-  while (str[pos] != '\0') {
-    if (str[pos] == '\n')
-      ++row;
-    else if () {
-    }
+  bool isCreatingToken = false;
+  Token *newToken = nullptr;
 
+  while (str[pos] != '\0') {
+    if (isSpaceOrTab(str[pos]) && isCreatingToken)
+      addToken(vector, newToken);
+    else if (isCreatingToken)
+      ++newToken->length;
+    else {
+      newToken = new Token;
+      newToken->start = pos;
+      newToken->type = TokenType::Identifier;
+      ++newToken->length;
+    }
     ++pos;
   }
 
