@@ -76,6 +76,24 @@ const int CELL_WIDTH = 6;
 const int INITIAL_CAPACITY = 16;
 
 ////////////////////////////////////////////////////////
+/// Definizione della struttura dati per l'automa
+/// a stati finiti
+////////////////////////////////////////////////////////
+
+enum class State : char {
+  Start,        /* sono tra due token */
+  Identifier,   /* sto leggendo un nome o una keyword */
+  Number,       /* sto leggendo un numero */
+  Slash,        /* ho appena letto `/`: può essere una divisione, un `//` o un
+                 *  `/asterisco` */
+  LineComment,  /* sono dentro `// ...` */
+  BlockComment, /* sono dentro `/asterisco ... asterisco/` */
+  BlockCommentStar, /* dentro `/asterisco asterisco/`, ho appena letto `*` */
+  String,           /* sono dentro `"..."` */
+  StringEscape      /* dentro una stringa, ho appena letto `\`*/
+};
+
+////////////////////////////////////////////////////////
 /// Definizione della struttura dati per i Token
 ////////////////////////////////////////////////////////
 
@@ -97,7 +115,8 @@ struct Token {
 };
 
 ////////////////////////////////////////////////////////
-/// Funzioni e strutture dati ausiliarie
+/// Funzioni e strutture dati per l'automa a
+/// stati finiti
 ////////////////////////////////////////////////////////
 
 struct TokenVector {
@@ -107,8 +126,8 @@ struct TokenVector {
 };
 
 TokenVector *createTokenVector(const int capacity = INITIAL_CAPACITY) {
-  /* nel caso in cui a venga passato `capacity = 0` */
-  assert(capacity > 1);
+  /* nel caso in cui a venga chiamata la funzione con `capacity = 0` */
+  assert(capacity > 0);
 
   TokenVector *const vector = new TokenVector;
   vector->capacity = capacity;
@@ -140,45 +159,53 @@ void addToken(TokenVector *const vector, Token *const t) {
   ++vector->count;
 }
 
-bool isSpaceOrTab(const char &character) {
-  if (character == ' ' || character == '\t')
-    return true;
-  return false;
-}
-
-bool isCharacter(const char &character) {
-  if (character >= 'a' && character <= 'z')
-    return true;
-  if (character >= 'A' && character <= 'Z')
-    return true;
-  return false;
-}
-
-/* per ora crea ogni token come sequenza di caratteri,
- * quindi appena incontra uno spazio chiude il token
- * in creazione */
+/* TOKENIZER: Trasfroma il testo del file in una sequenza di token.
+ * Bisogna capire, carattere per carattere, che cosa si sta leggendo.
+ * Per questo la funzione è un automa a stati finiti deterministico (DFA):
+ *    - `state` dice in che situazione mi trovo
+ *    - leggo un carattere alla volta, senza mai tornare indietro
+ *    - per ogni coppia (stato, carattere) c'è una sola mossa possibile:
+ *      restare nello stato, passare a un altro stato, oppure chiudere
+ *      il token.
+ *
+ * FUNZIONAMENTO: Quando da `Start` entro in uno stato salvo `start = pos`, cioè
+ * dove inizia il token. Quando chiudo la posizione è `pos - start`.
+ *
+ * Il carrattere che chiude un token appartiene al token successivo, in
+ * quel caso torno in `Start` senza avanzare `pos`, così il carattere viene
+ * riletto.
+ *
+ * Gli stati `Slash`, `BlockCommentStart` e `StringEscape` servono a ricordare
+ * l'ultimo carattere letto quando da solo non basta a decidere.
+ *
+ * Le keyword non hanno uno stato: si leggono come identificatori e, quando il
+ * token è chiuso, si controlla se il testo è nella lista delle keyword.
+ *
+ * Regola del "boccone più lungo" (maximal munch): un token continua finché
+ * può, quindi `count1` è solo identificatore e `<=` un solo operatore.
+ *
+ * I commenti e gli spazi vengono saltati senza creare token, mai i '\n' vengono
+ * contati anche dentro i commenti per tenere giusto `row`.
+ *
+ * Il `\0` finale chiude l'eventuale token in corso; se arriva mentre sono
+ * dentro una stringa o un commento a blocchi, il file è malformato.
+ *
+ * MEMORIA: I token non copiano il testo: salvano solo inizio e lunghezza dentro
+ * `str`. Quindi `str` deve restare allocata finché si usano i token. Chi chiama
+ * la funzione deve poi liberare il vettore con `deleteTokenVector` */
 TokenVector *tokenizer(const char *const str) {
   TokenVector *vector = createTokenVector();
-  /* mi dice dove sono arrivato a leggere la stringa*/
+  /* mi dice dove sono arrivato a leggere la stringa */
   int pos = 0;
-  /* mi indica la riga */
+  /* mi indica la riga, inizio a contare da 1
+   * perché la maggior parte degli editor di testo non iniziano a contare da 0
+   */
   int row = 0;
 
   bool isCreatingToken = false;
   Token *newToken = nullptr;
 
   while (str[pos] != '\0') {
-    if (isSpaceOrTab(str[pos]) && isCreatingToken)
-      addToken(vector, newToken);
-    else if (isCreatingToken)
-      ++newToken->length;
-    else {
-      newToken = new Token;
-      newToken->start = pos;
-      newToken->type = TokenType::Identifier;
-      ++newToken->length;
-    }
-    ++pos;
   }
 
   return vector;

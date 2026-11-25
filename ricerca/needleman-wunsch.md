@@ -2,6 +2,8 @@
 
 Appunti per il task 6: confronto fra versioni di un codice sorgente con Needleman-Wunsch.
 
+> Fa parte della cartella [`ricerca/`](README.md). La teoria sul tokenizer è in [`automi-e-tokenizer.md`](automi-e-tokenizer.md).
+
 ## Indice
 
 1. [Cosa fa la base del prof (`lezione21.cpp`)](#1-cosa-fa-la-base-del-prof-lezione21cpp)
@@ -495,7 +497,7 @@ oppure la "stringa di cambiamento" richiesta dalla consegna (`-` per le cancella
 - `struct Token` con un `enum class` per il tipo;
 - `tokenize(testo)` → sequenza di token;
 - `score(token, token)` → intero;
-- `needleman_wunsch(a, b)` → lista di azioni (matrici come `vector<vector<int>>`, niente `new`/`delete`);
+- `needleman_wunsch(a, b)` → lista di azioni (matrici allocate a mano con `new`/`delete`: la STL non è permessa nel corso);
 - `print_azioni(...)`;
 - `main`: legge i due file, chiama le funzioni, stampa.
 
