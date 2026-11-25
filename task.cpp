@@ -76,18 +76,53 @@ const int CELL_WIDTH = 6;
 const int INITIAL_CAPACITY = 16;
 
 ////////////////////////////////////////////////////////
+/// Funzioni ausiliarie
+////////////////////////////////////////////////////////
+
+int stringLength(const char *const str) {
+  int length = 0;
+  while (str[length] != '\0') {
+    ++length;
+  }
+  return length;
+}
+
+/* controlla se il carattere fa parte del alfabeto */
+bool isAlpha(const char character) {
+  return ((character >= 'a' && character <= 'z') ||
+          (character >= 'A' && character <= 'Z'));
+}
+
+bool isUnderscore(const char character) { return character == '_'; }
+
+bool isDigit(const char character) {
+  return character >= '0' && character <= '9';
+}
+
+bool isX(const char character) {
+  return (character == 'x' || character == 'X');
+}
+
+bool isDot(const char character) { return character == '.'; }
+
+bool isF(const char character) {
+  return (character == 'f' || character == 'F');
+}
+
+////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
 /// a stati finiti
 ////////////////////////////////////////////////////////
 
 enum class State : char {
-  Start,        /* sono tra due token */
-  Identifier,   /* sto leggendo un nome o una keyword */
-  Number,       /* sto leggendo un numero */
-  Slash,        /* ho appena letto `/`: può essere una divisione, un `//` o un
-                 *  `/asterisco` */
-  LineComment,  /* sono dentro `// ...` */
-  BlockComment, /* sono dentro `/asterisco ... asterisco/` */
+  Start,          /* sono tra due token */
+  Identifier,     /* sto leggendo un nome o una keyword */
+  Number,         /* sto leggendo un numero */
+  NumberExponent, /* sto leggendo un numero e ho appena letto `e`-`E`-`p`-`P` */
+  Slash,          /* ho appena letto `/`: può essere una divisione, un `//` o un
+                   *  `/asterisco` */
+  LineComment,    /* sono dentro `// ...` */
+  BlockComment,   /* sono dentro `/asterisco ... asterisco/` */
   BlockCommentStar, /* dentro `/asterisco asterisco/`, ho appena letto `*` */
   String,           /* sono dentro `"..."` */
   StringEscape      /* dentro una stringa, ho appena letto `\`*/
@@ -159,6 +194,15 @@ void addToken(TokenVector *const vector, Token *const t) {
   ++vector->count;
 }
 
+/* chiude il token e riporta l'automa in State::Start */
+void closeToken(TokenVector *const vector, Token *&token, State &state,
+                const int pos) {
+  token->length = pos - token->start;
+  addToken(vector, token);
+  token = nullptr;
+  state = State::Start;
+}
+
 /* TOKENIZER: Trasfroma il testo del file in una sequenza di token.
  * Bisogna capire, carattere per carattere, che cosa si sta leggendo.
  * Per questo la funzione è un automa a stati finiti deterministico (DFA):
@@ -200,16 +244,30 @@ TokenVector *tokenizer(const char *const str) {
   /* mi indica la riga, inizio a contare da 1 perché la maggior parte degli
    * editor di testo non iniziano a contare da 0 */
   int row = 1;
-  char character = str[row];
   State state = State::Start;
+  Token *newToken = nullptr;
 
   while (true) {
+    const char character = str[pos];
+
     switch (state) {
     case State::Start:
       break;
     case State::Identifier:
+      if (isAlpha(character) || isDigit(character) || isUnderscore(character))
+        ++pos;
+      else
+        closeToken(vector, newToken, state, pos);
       break;
     case State::Number:
+      if (isDigit(character))
+        ++pos;
+      else if (isDot(character) || isF(character) || isX(character))
+        state = State::NumberExponent;
+      else
+        closeToken(vector, newToken, state, pos);
+      break;
+    case State::NumberExponent:
       break;
     case State::Slash:
       break;
@@ -225,25 +283,15 @@ TokenVector *tokenizer(const char *const str) {
       break;
     }
   }
-
   return vector;
 }
-
-int stringLength(const char *const str) {
-  int length = 0;
-  while (str[length] != '\0') {
-    ++length;
-  }
-  return length;
-}
-
 ////////////////////////////////////////////////////////
 /// Funzioni per la lettura da file
 ////////////////////////////////////////////////////////
 
-/* passo la dimensione per riferimento perché così posso salvarmi la dimensione
- * della stringa senza ritornarla, chi chiama la funzione si deve ricordare di
- * deallocare la stringa che contiene il file letto */
+/* passo la dimensione per riferimento perché così posso salvarmi la
+ * dimensione della stringa senza ritornarla, chi chiama la funzione si deve
+ * ricordare di deallocare la stringa che contiene il file letto */
 char *openAndReadFile(const char *const name, int &length) {
   /* apre il file in modalità binaria leggendo e scrivendo i byte esatti senza
    * alcuna traduzione automatica dei caratteri di fine riga */
