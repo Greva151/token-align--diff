@@ -99,14 +99,22 @@ bool isDigit(const char character) {
   return character >= '0' && character <= '9';
 }
 
-bool isX(const char character) {
-  return (character == 'x' || character == 'X');
-}
-
 bool isDot(const char character) { return character == '.'; }
 
-bool isF(const char character) {
-  return (character == 'f' || character == 'F');
+bool isApostrophe(const char character) { return character == '\''; }
+
+bool isExponentLetter(const char character) {
+  return character == 'e' || character == 'E' || character == 'p' ||
+         character == 'P';
+}
+
+bool isSign(const char character) {
+  return character == '+' || character == '-';
+}
+
+bool isNumberChar(const char character) {
+  return isDigit(character) || isAlpha(character) || isDot(character) ||
+         isApostrophe(character) || isUnderscore(character);
 }
 
 ////////////////////////////////////////////////////////
@@ -260,14 +268,25 @@ TokenVector *tokenizer(const char *const str) {
         closeToken(vector, newToken, state, pos);
       break;
     case State::Number:
-      if (isDigit(character))
-        ++pos;
-      else if (isDot(character) || isF(character) || isX(character))
+      if (isExponentLetter(character)) {
         state = State::NumberExponent;
+        ++pos;
+      } else if (isNumberChar(character))
+        ++pos;
       else
         closeToken(vector, newToken, state, pos);
       break;
     case State::NumberExponent:
+      if (isSign(character)) {
+        state = State::Number;
+        ++pos;
+      } else if (isExponentLetter(character))
+        ++pos;
+      else if (isNumberChar(character)) {
+        state = State::Number;
+        ++pos;
+      } else
+        closeToken(vector, newToken, state, pos);
       break;
     case State::Slash:
       break;
