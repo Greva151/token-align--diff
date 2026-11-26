@@ -87,7 +87,7 @@ int stringLength(const char *const str) {
   return length;
 }
 
-/* controlla se il carattere fa parte del alfabeto */
+/* controlla se il carattere fa parte dell'alfabeto */
 bool isAlpha(const char character) {
   return ((character >= 'a' && character <= 'z') ||
           (character >= 'A' && character <= 'Z'));
@@ -110,6 +110,10 @@ bool isExponentLetter(const char character) {
 
 bool isSign(const char character) {
   return character == '+' || character == '-';
+}
+
+bool isIdentifierChar(const char character) {
+  return isAlpha(character) || isDigit(character) || isUnderscore(character);
 }
 
 bool isNumberChar(const char character) {
@@ -211,6 +215,15 @@ void closeToken(TokenVector *const vector, Token *&token, State &state,
   state = State::Start;
 }
 
+/* crea il token e gli assegna il proprio stato */
+Token *openToken(const int start, const int row, const TokenType type) {
+  Token *token = new Token;
+  token->start = start;
+  token->row = row;
+  token->type = type;
+  return token;
+}
+
 /* TOKENIZER: Trasfroma il testo del file in una sequenza di token.
  * Bisogna capire, carattere per carattere, che cosa si sta leggendo.
  * Per questo la funzione è un automa a stati finiti deterministico (DFA):
@@ -254,19 +267,50 @@ TokenVector *tokenizer(const char *const str) {
   int row = 1;
   State state = State::Start;
   Token *newToken = nullptr;
+  bool isReading = true;
 
-  while (true) {
+  while (isReading) {
     const char character = str[pos];
 
     switch (state) {
     case State::Start:
+      if (character == '\0') {
+        isReading = false;
+      } else if (character == ' ' || character == '\t' || character == '\r') {
+        ++pos;
+      } else if (character == '\n') {
+        ++pos;
+        ++row;
+      } else if (isAlpha(character) || isUnderscore(character)) {
+        newToken = openToken(pos, row, TokenType::Identifier);
+        ++pos;
+        state = State::Identifier;
+      } else if (isDigit(character)) {
+        newToken = openToken(pos, row, TokenType::Number);
+        ++pos;
+        state = State::Number;
+      } else {
+        newToken = openToken(pos, row, TokenType::Identifier);
+        ++pos;
+        state = State::Identifier;
+      }
       break;
     case State::Identifier:
-      if (isAlpha(character) || isDigit(character) || isUnderscore(character))
+      if (isIdentifierChar(character))
         ++pos;
       else
         closeToken(vector, newToken, state, pos);
       break;
+    /* NUMERI: seguo la regola pp-number dello standard C++, è più larga dei
+     * numeri veri: un numero continua con cifre, lettere, `_`, `.` e `'`.
+     * Il segno `+`/`-` fa parte del numero solo subito dopo una lettera di
+     * esponente: per questo serve lo stato `NumberExponent`, che ricorda di
+     * aver appena letto `e`/`E`/`p`/`P`.
+     * `isExponentLetter` va controllato PRIMA di `isNumberChar`: le lettere di
+     * esponente sono anche lettere normali, quindi `isNumberChar` le
+     * accetterebbe e non entrerei mai in `NumberExponent`.
+     * Non controllo che il numero sia valido: il codice in input compila già, a
+     * me basta tagliarlo nel punto giusto. */
     case State::Number:
       if (isExponentLetter(character)) {
         state = State::NumberExponent;
@@ -304,6 +348,7 @@ TokenVector *tokenizer(const char *const str) {
   }
   return vector;
 }
+
 ////////////////////////////////////////////////////////
 /// Funzioni per la lettura da file
 ////////////////////////////////////////////////////////
