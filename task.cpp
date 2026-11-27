@@ -121,6 +121,14 @@ bool isNumberChar(const char character) {
          isApostrophe(character) || isUnderscore(character);
 }
 
+bool isSlash(const char character) {
+  return character == '\\';
+}
+
+bool isAsterisk(const char character) {
+  return character == '*';
+}
+
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
 /// a stati finiti
@@ -274,22 +282,33 @@ TokenVector *tokenizer(const char *const str) {
 
     switch (state) {
     case State::Start:
+      /* è finito il file */
       if (character == '\0') {
         isReading = false;
-      } else if (character == ' ' || character == '\t' || character == '\r') {
+      }
+      /* spazio tab o windows return */
+      else if (character == ' ' || character == '\t' || character == '\r') {
         ++pos;
-      } else if (character == '\n') {
+      }
+      /* nuova linea */
+      else if (character == '\n') {
         ++pos;
         ++row;
-      } else if (isAlpha(character) || isUnderscore(character)) {
+      }
+      /* inizia per una lettere o un trattino basso */
+      else if (isAlpha(character) || isUnderscore(character)) {
         newToken = openToken(pos, row, TokenType::Identifier);
         ++pos;
         state = State::Identifier;
-      } else if (isDigit(character)) {
+      }
+      /* è un numero */
+      else if (isDigit(character)) {
         newToken = openToken(pos, row, TokenType::Number);
         ++pos;
         state = State::Number;
-      } else {
+      }
+      /* ultimo caso */
+      else {
         newToken = openToken(pos, row, TokenType::Identifier);
         ++pos;
         state = State::Identifier;
@@ -333,6 +352,21 @@ TokenVector *tokenizer(const char *const str) {
         closeToken(vector, newToken, state, pos);
       break;
     case State::Slash:
+      /* sto chiudendo un commento su più linee */
+      if (state == State::BlockCommentStar) {
+        state = State::Start;
+        ++pos;
+      }
+      /* sono al secondo Slash quindi è un commento in line*/
+      else if (isSlash(character)) {
+        state = State::LineComment;
+        ++pos;
+      }
+      /* sto aprendo un commento su più righe */
+      else if (isAsterisk(character)) {
+        state = State::BlockComment;
+        ++pos;
+      }
       break;
     case State::LineComment:
       break;
