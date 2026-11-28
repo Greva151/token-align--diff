@@ -424,7 +424,7 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::BlockComment:
       if (isEOF(character)) {
-        std::cerr << "Errore: il file ha un Block Comment non chiuso!" << std::endl;
+        std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: " << row << std::endl;
         isReading = false;
       }
       else if (isAsterisk(character)) {
@@ -434,16 +434,17 @@ TokenVector *tokenizer(const char *const str) {
       else if (isNewLine(character)) {
         ++row;
         ++pos;
-      }
+      } else
+        ++pos;
       break;
     case State::BlockCommentStar:
       if (isSlash(character)) {
         ++pos;
         state = State::Start;
-      } else if (isAsterisk(character))
+      } else if (isAsterisk(character)) {
         ++pos;
-      else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha un Block Comment non chiuso!" << std::endl;
+      } else if (isEOF(character)) {
+        std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: " << row << std::endl;
         isReading = false;
       } else if (isNewLine(character)) {
         ++pos;
@@ -451,7 +452,7 @@ TokenVector *tokenizer(const char *const str) {
         /* torno a `BlockComment` perché il blocco non finisce a questa riga */
         state = State::BlockComment;
       } else {
-        /* qualsiasi alto carattere mi fa tornare nello stato `BlockComment` */
+        /* qualsiasi altro carattere mi fa tornare nello stato `BlockComment` */
         ++pos;
         state = State::BlockComment;
       }
