@@ -122,11 +122,23 @@ bool isNumberChar(const char character) {
 }
 
 bool isSlash(const char character) {
-  return character == '\\';
+  return character == '/';
 }
 
 bool isAsterisk(const char character) {
   return character == '*';
+}
+
+bool isOperator(const char character) {
+  return character == '+' || character == '-' || character == '*' ||
+         character == '/' || character == '%' || character == '&' ||
+         character == '|' || character == '^' || character == '>' ||
+         character == '<' || character == '=' || character == '!' ||
+         character == '~';
+}
+
+bool isPunctuation(const char character) {
+  return character == ';' || character == '.' || character == '-';
 }
 
 ////////////////////////////////////////////////////////
@@ -315,9 +327,17 @@ TokenVector *tokenizer(const char *const str) {
       }
       /* ultimo caso */
       else {
-        newToken = openToken(pos, row, TokenType::Identifier);
-        ++pos;
+        TokenType type;
+
+        if (isOperator(character))
+          type = TokenType::Operator;
+        else if (isPunctuation(character))
+          type = TokenType::Punctuation;
+
+        newToken = openToken(pos, row, type);
         state = State::Identifier;
+        closeToken(vector, newToken, state, pos);
+        ++pos;
       }
       break;
     case State::Identifier:
