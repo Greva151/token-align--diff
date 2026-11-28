@@ -552,6 +552,15 @@ TokenVector *tokenizer(const char *const str) {
   return vector;
 }
 
+void printTokens(const TokenVector *const vector, const char *const str) {
+  for (int i = 0; i < vector->count; ++i) {
+    for (int j = 0; j < vector->tokens[i]->length; ++j) {
+      std::cout << str[vector->tokens[i]->start + j];
+    }
+    std::cout << std::endl;
+  }
+}
+
 ////////////////////////////////////////////////////////
 /// Funzioni per la lettura da file
 ////////////////////////////////////////////////////////
@@ -864,8 +873,10 @@ int main(int argc, char **argv) {
   if (str == nullptr)
     return 1;
 
-  std::cout << length << std::endl;
+  TokenVector* vector = tokenizer(str);
+  printTokens(vector, str);
 
+  deleteTokenVector(vector);
   delete[] str;
 
   return 0;
