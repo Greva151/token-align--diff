@@ -307,6 +307,12 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::Number;
       }
+      /* è uno Slash */
+      else if (isSlash(character)) {
+        newToken = openToken(pos, row, TokenType::Operator);
+        ++pos;
+        state = State::Slash;
+      }
       /* ultimo caso */
       else {
         newToken = openToken(pos, row, TokenType::Identifier);
@@ -352,13 +358,8 @@ TokenVector *tokenizer(const char *const str) {
         closeToken(vector, newToken, state, pos);
       break;
     case State::Slash:
-      /* sto chiudendo un commento su più linee */
-      if (state == State::BlockCommentStar) {
-        state = State::Start;
-        ++pos;
-      }
-      /* sono al secondo Slash quindi è un commento in line*/
-      else if (isSlash(character)) {
+      /* sono al secondo Slash quindi è un commento su una riga */
+      if (isSlash(character)) {
         state = State::LineComment;
         ++pos;
       }
@@ -366,7 +367,8 @@ TokenVector *tokenizer(const char *const str) {
       else if (isAsterisk(character)) {
         state = State::BlockComment;
         ++pos;
-      }
+      } else
+        closeToken(vector, newToken, state, pos);
       break;
     case State::LineComment:
       break;
