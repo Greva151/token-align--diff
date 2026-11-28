@@ -396,41 +396,65 @@ TokenVector *tokenizer(const char *const str) {
         closeToken(vector, newToken, state, pos);
       break;
     case State::Slash:
+      /* i commenti non li prendo in considerazione, quindi devo
+       * semplicemente avanzare ed essendo che creo il nuovo token
+       * nello state == State::Start devo eliminarlo qui. */
+
       /* sono al secondo Slash quindi è un commento su una riga */
       if (isSlash(character)) {
+        delete newToken;
+        newToken = nullptr;
         state = State::LineComment;
         ++pos;
       }
       /* sto aprendo un commento su più righe */
       else if (isAsterisk(character)) {
+        delete newToken;
+        newToken = nullptr;
         state = State::BlockComment;
         ++pos;
       } else
         closeToken(vector, newToken, state, pos);
       break;
     case State::LineComment:
-      if (isNewLine(character)) {
-        /* i commenti non li prendo in considerazione, quindi devo
-         * semplicemente avanzare ed essendo che creo il nuovo token
-         * nello state == State::Start devo eliminarlo qui. Non avanzo
-         * con `++pos` e `++row` così è direttamente State::Start a
-         * contare la riga e il carattere */
-        delete newToken;
+      if (isEOF(character) || isNewLine(character))
         state = State::Start;
-      }
       else
         ++pos;
       break;
     case State::BlockComment:
-      if (isEOF(character))
+      if (isEOF(character)) {
+        std::cerr << "Errore: il file ha un Block Comment non chiuso!" << std::endl;
         isReading = false;
-      else if (isAsterisk(character))
+      }
+      else if (isAsterisk(character)) {
         state = State::BlockCommentStar;
-      else if (isNewLine(character))
+        ++pos;
+      }
+      else if (isNewLine(character)) {
         ++row;
-      ++pos;
+        ++pos;
+      }
       break;
     case State::BlockCommentStar:
+      if (isSlash(character)) {
+        ++pos;
+        state = State::Start;
+      } else if (isAsterisk(character))
+        ++pos;
+      else if (isEOF(character)) {
+        std::cerr << "Errore: il file ha un Block Comment non chiuso!" << std::endl;
+        isReading = false;
+      } else if (isNewLine(character)) {
+        ++pos;
+        ++row;
+        /* torno a `BlockComment` perché il blocco non finisce a questa riga */
+        state = State::BlockComment;
+      } else {
+        /* qualsiasi alto carattere mi fa tornare nello stato `BlockComment` */
+        ++pos;
+        state = State::BlockComment;
+      }
       break;
     case State::String:
       break;
