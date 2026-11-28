@@ -101,8 +101,6 @@ bool isDigit(const char character) {
 
 bool isDot(const char character) { return character == '.'; }
 
-bool isApostrophe(const char character) { return character == '\''; }
-
 bool isExponentLetter(const char character) {
   return character == 'e' || character == 'E' || character == 'p' ||
          character == 'P';
@@ -116,9 +114,13 @@ bool isIdentifierChar(const char character) {
   return isAlpha(character) || isDigit(character) || isUnderscore(character);
 }
 
+bool isQuotationMark(const char character) {
+  return character == '\'';
+}
+
 bool isNumberChar(const char character) {
   return isDigit(character) || isAlpha(character) || isDot(character) ||
-         isApostrophe(character) || isUnderscore(character);
+         isQuotationMark(character) || isUnderscore(character);
 }
 
 bool isSlash(const char character) {
@@ -160,12 +162,8 @@ bool isDoubleQuotationMark(const char character) {
   return character == '"';
 }
 
-bool isBackSlash(const char character) {
+bool isBackslash(const char character) {
   return character == '\\';
-}
-
-bool isQuotationMark(const char character) {
-  return character == '\'';
 }
 
 ////////////////////////////////////////////////////////
@@ -487,7 +485,7 @@ TokenVector *tokenizer(const char *const str) {
       if (isDoubleQuotationMark(character)) {
         ++pos;
         closeToken(vector, newToken, state, pos);
-      } else if (isBackSlash(character)) {
+      } else if (isBackslash(character)) {
         ++pos;
         state = State::StringEscape;
       } else if (isEOF(character)) {
@@ -507,6 +505,10 @@ TokenVector *tokenizer(const char *const str) {
         delete newToken;
         newToken = nullptr;
         isReading = false;
+      } else if (isNewLine(character)) {
+        ++row;
+        ++pos;
+        state = State::String;
       } else {
         state = State::String;
         ++pos;
@@ -516,11 +518,11 @@ TokenVector *tokenizer(const char *const str) {
       if (isQuotationMark(character)) {
         ++pos;
         closeToken(vector, newToken, state, pos);
-      } else if (isBackSlash(character)) {
+      } else if (isBackslash(character)) {
         ++pos;
         state = State::CharEscape;
       } else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
+        std::cerr << "Errore: il file ha aperto un carattere ma non l'ha chiuso! Guarda riga: " << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
         isReading = false;
@@ -532,10 +534,14 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::CharEscape:
       if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
+        std::cerr << "Errore: il file ha aperto un carette ma non l'ha chiuso! Guarda riga: " << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
         isReading = false;
+      } else if (isNewLine(character)) {
+        ++row;
+        ++pos;
+        state = State::Char;
       } else {
         state = State::Char;
         ++pos;
