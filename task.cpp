@@ -157,6 +157,14 @@ bool isEOF(const char character) {
   return character == '\0';
 }
 
+bool isDoubleQuotationMark(const char character) {
+  return character == '"';
+}
+
+bool isEscape(const char character) {
+  return character == '\\';
+}
+
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
 /// a stati finiti
@@ -185,7 +193,8 @@ enum class TokenType : char {
   Identifier,
   Operator,
   Number,
-  Punctuation
+  Punctuation,
+  String
 };
 
 /* non faccio una copia dei caratteri letti ma mi salvo dove inizia il mio token
@@ -341,6 +350,12 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::Slash;
       }
+      /* è una stringa "abc" */
+      else if (isDoubleQuotationMark(character)) {
+        newToken = openToken(pos, row, TokenType::String);
+        ++pos;
+        state = State::String;
+      }
       /* ultimo caso singolo carattere */
       else {
         TokenType type;
@@ -458,8 +473,25 @@ TokenVector *tokenizer(const char *const str) {
       }
       break;
     case State::String:
+      if (isDoubleQuotationMark(character)) {
+        closeToken(vector, newToken, state, pos);
+        ++pos;
+        state = State::Start;
+      } else if (isEscape(character)) {
+        ++pos;
+        state = State::StringEscape;
+      } else if (isEOF(character)) {
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << row << std::endl;
+        isReading = false;
+      } else
+        ++pos;
       break;
     case State::StringEscape:
+      if (isEOF(character)) {
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << row << std::endl;
+        isReading = false;
+      } else
+        ++pos;
       break;
     }
   }
