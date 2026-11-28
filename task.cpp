@@ -141,8 +141,7 @@ bool isPunctuation(const char character) {
   return character == ';' || character == '.' || character == '[' ||
          character == ']' || character == '(' || character == ')' ||
          character == '{' || character == '}' || character == ',' ||
-         character == ':' || character == '?' || character == '#' ||
-         character == '"' || character == '\'';
+         character == ':' || character == '?' || character == '#';
 }
 
 bool isWhiteSpace(const char character) {
@@ -161,8 +160,12 @@ bool isDoubleQuotationMark(const char character) {
   return character == '"';
 }
 
-bool isEscape(const char character) {
+bool isBackSlash(const char character) {
   return character == '\\';
+}
+
+bool isQuotationMark(const char character) {
+  return character == '\'';
 }
 
 ////////////////////////////////////////////////////////
@@ -181,7 +184,9 @@ enum class State : char {
   BlockComment,   /* sono dentro `/asterisco ... asterisco/` */
   BlockCommentStar, /* dentro `/asterisco asterisco/`, ho appena letto `*` */
   String,           /* sono dentro `"..."` */
-  StringEscape      /* dentro una stringa, ho appena letto `\`*/
+  StringEscape,     /* dentro una stringa, ho appena letto `\`*/
+  Char,             /* sono dentro 'a' */
+  CharEscape
 };
 
 ////////////////////////////////////////////////////////
@@ -194,7 +199,8 @@ enum class TokenType : char {
   Operator,
   Number,
   Punctuation,
-  String
+  String,
+  Char
 };
 
 /* non faccio una copia dei caratteri letti ma mi salvo dove inizia il mio token
@@ -356,6 +362,11 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::String;
       }
+      else if (isQuotationMark(character)) {
+        newToken = openToken(pos, row, TokenType::Char);
+        ++pos;
+        state = State::Char;
+      }
       /* ultimo caso singolo carattere */
       else {
         TokenType type;
@@ -474,28 +485,59 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::String:
       if (isDoubleQuotationMark(character)) {
-        closeToken(vector, newToken, state, pos);
         ++pos;
-        state = State::Start;
-      } else if (isEscape(character)) {
+        closeToken(vector, newToken, state, pos);
+      } else if (isBackSlash(character)) {
         ++pos;
         state = State::StringEscape;
       } else if (isEOF(character)) {
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << row << std::endl;
         isReading = false;
+      } else if(isNewLine(character)) {
+        ++row;
+        ++pos;
       } else
         ++pos;
       break;
     case State::StringEscape:
       if (isEOF(character)) {
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << row << std::endl;
         isReading = false;
       } else {
         state = State::String;
+        ++pos;
+      }
+      break;
+    case State::Char:
+      if (isQuotationMark(character)) {
+        ++pos;
+        closeToken(vector, newToken, state, pos);
+      } else if (isBackSlash(character)) {
+        ++pos;
+        state = State::CharEscape;
+      } else if (isEOF(character)) {
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
+        delete newToken;
+        newToken = nullptr;
+        isReading = false;
+      } else if(isNewLine(character)) {
+        ++row;
+        ++pos;
+      } else
+        ++pos;
+      break;
+    case State::CharEscape:
+      if (isEOF(character)) {
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
+        delete newToken;
+        newToken = nullptr;
+        isReading = false;
+      } else {
+        state = State::Char;
         ++pos;
       }
       break;
