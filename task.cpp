@@ -138,7 +138,11 @@ bool isOperator(const char character) {
 }
 
 bool isPunctuation(const char character) {
-  return character == ';' || character == '.' || character == '-';
+  return character == ';' || character == '.' || character == '[' ||
+         character == ']' || character == '(' || character == ')' ||
+         character == '{' || character == '}' || character == ',' ||
+         character == ':' || character == '?' || character == '#' ||
+         character == '"' || character == '\'';
 }
 
 ////////////////////////////////////////////////////////
@@ -325,7 +329,7 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::Slash;
       }
-      /* ultimo caso */
+      /* ultimo caso singola cifra */
       else {
         TokenType type;
 
@@ -333,11 +337,12 @@ TokenVector *tokenizer(const char *const str) {
           type = TokenType::Operator;
         else if (isPunctuation(character))
           type = TokenType::Punctuation;
+        else
+          type = TokenType::Punctuation;
 
         newToken = openToken(pos, row, type);
-        state = State::Identifier;
-        closeToken(vector, newToken, state, pos);
         ++pos;
+        closeToken(vector, newToken, state, pos);
       }
       break;
     case State::Identifier:
