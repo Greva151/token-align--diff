@@ -481,6 +481,8 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::StringEscape;
       } else if (isEOF(character)) {
+        delete newToken;
+        newToken = nullptr;
         std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << row << std::endl;
         isReading = false;
       } else
@@ -488,10 +490,14 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::StringEscape:
       if (isEOF(character)) {
+        delete newToken;
+        newToken = nullptr;
         std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << row << std::endl;
         isReading = false;
-      } else
+      } else {
+        state = State::String;
         ++pos;
+      }
       break;
     }
   }
