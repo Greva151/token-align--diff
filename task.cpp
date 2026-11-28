@@ -145,6 +145,18 @@ bool isPunctuation(const char character) {
          character == '"' || character == '\'';
 }
 
+bool isWhiteSpace(const char character) {
+  return character == ' ' || character == '\t' || character == '\r';
+}
+
+bool isNewLine(const char character) {
+  return character == '\n';
+}
+
+bool isEOF(const char character) {
+  return character == '\0';
+}
+
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
 /// a stati finiti
@@ -299,15 +311,15 @@ TokenVector *tokenizer(const char *const str) {
     switch (state) {
     case State::Start:
       /* è finito il file */
-      if (character == '\0') {
+      if (isEOF(character)) {
         isReading = false;
       }
       /* spazio tab o windows return */
-      else if (character == ' ' || character == '\t' || character == '\r') {
+      else if (isWhiteSpace(character)) {
         ++pos;
       }
       /* nuova linea */
-      else if (character == '\n') {
+      else if (isNewLine(character)) {
         ++pos;
         ++row;
       }
@@ -329,7 +341,7 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::Slash;
       }
-      /* ultimo caso singola cifra */
+      /* ultimo caso singolo carattere */
       else {
         TokenType type;
 
@@ -337,6 +349,7 @@ TokenVector *tokenizer(const char *const str) {
           type = TokenType::Operator;
         else if (isPunctuation(character))
           type = TokenType::Punctuation;
+        /* carattere non previsto lo tratto come punteggiatura */
         else
           type = TokenType::Punctuation;
 
@@ -396,8 +409,26 @@ TokenVector *tokenizer(const char *const str) {
         closeToken(vector, newToken, state, pos);
       break;
     case State::LineComment:
+      if (isNewLine(character)) {
+        /* i commenti non li prendo in considerazione, quindi devo
+         * semplicemente avanzare ed essendo che creo il nuovo token
+         * nello state == State::Start devo eliminarlo qui. Non avanzo
+         * con `++pos` e `++row` così è direttamente State::Start a
+         * contare la riga e il carattere */
+        delete newToken;
+        state = State::Start;
+      }
+      else
+        ++pos;
       break;
     case State::BlockComment:
+      if (isEOF(character))
+        isReading = false;
+      else if (isAsterisk(character))
+        state = State::BlockCommentStar;
+      else if (isNewLine(character))
+        ++row;
+      ++pos;
       break;
     case State::BlockCommentStar:
       break;
