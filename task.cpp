@@ -74,6 +74,10 @@
 const int CELL_WIDTH = 6;
 /* dimensione iniziale del TokenVector */
 const int INITIAL_CAPACITY = 16;
+/* padding per la stampa del numero di riga del token */
+const int ROW_WIDTH = 6;
+/* padding per la stampa del tipo di token */
+const int TOKEN_TYPE_WIDTH = 12;
 
 ////////////////////////////////////////////////////////
 /// Funzioni ausiliarie
@@ -548,10 +552,9 @@ TokenVector *tokenizer(const char *const str) {
 }
 
 const char *tokenTypeToString(const TokenType type) {
-  char *str = nullptr;
   switch (type) {
   case TokenType::Identifier:
-    return "Idnetifier";
+    return "Identifier";
   case TokenType::Keyword:
     return "Keyword";
   case TokenType::Number:
@@ -565,16 +568,19 @@ const char *tokenTypeToString(const TokenType type) {
   case TokenType::Char:
     return "Char";
   }
-  return str;
+  /* situazione in cui il programma non si deve trovare */
+  assert(false);
+  return "?";
 }
 
 void printTokens(const TokenVector *const vector, const char *const str) {
   for (int i = 0; i < vector->count; ++i) {
     const Token *const token = vector->tokens[i];
-    /* std::setw(CELL_WIDTH * 2 = 12) perché `Punctuation` è lunga 11
+    /* std::setw(12) perché `Punctuation` è lunga 11
      * std::left serve per allineare il testo a sinistra */
-    std::cout << std::left << token->row << " " << std::setw(CELL_WIDTH * 2)
-              << tokenTypeToString(token->type) << " |";
+    std::cout << std::setw(ROW_WIDTH) << token->row << std::left << " "
+              << std::setw(TOKEN_TYPE_WIDTH) << tokenTypeToString(token->type)
+              << " |";
 
     for (int j = 0; j < token->length; ++j)
       std::cout << str[token->start + j];
