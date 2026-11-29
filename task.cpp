@@ -114,22 +114,16 @@ bool isIdentifierChar(const char character) {
   return isAlpha(character) || isDigit(character) || isUnderscore(character);
 }
 
-bool isQuotationMark(const char character) {
-  return character == '\'';
-}
+bool isQuotationMark(const char character) { return character == '\''; }
 
 bool isNumberChar(const char character) {
   return isDigit(character) || isAlpha(character) || isDot(character) ||
          isQuotationMark(character) || isUnderscore(character);
 }
 
-bool isSlash(const char character) {
-  return character == '/';
-}
+bool isSlash(const char character) { return character == '/'; }
 
-bool isAsterisk(const char character) {
-  return character == '*';
-}
+bool isAsterisk(const char character) { return character == '*'; }
 
 bool isOperator(const char character) {
   return character == '+' || character == '-' || character == '*' ||
@@ -150,21 +144,13 @@ bool isWhiteSpace(const char character) {
   return character == ' ' || character == '\t' || character == '\r';
 }
 
-bool isNewLine(const char character) {
-  return character == '\n';
-}
+bool isNewLine(const char character) { return character == '\n'; }
 
-bool isEOF(const char character) {
-  return character == '\0';
-}
+bool isEOF(const char character) { return character == '\0'; }
 
-bool isDoubleQuotationMark(const char character) {
-  return character == '"';
-}
+bool isDoubleQuotationMark(const char character) { return character == '"'; }
 
-bool isBackslash(const char character) {
-  return character == '\\';
-}
+bool isBackslash(const char character) { return character == '\\'; }
 
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
@@ -359,8 +345,7 @@ TokenVector *tokenizer(const char *const str) {
         newToken = openToken(pos, row, TokenType::String);
         ++pos;
         state = State::String;
-      }
-      else if (isQuotationMark(character)) {
+      } else if (isQuotationMark(character)) {
         newToken = openToken(pos, row, TokenType::Char);
         ++pos;
         state = State::Char;
@@ -448,14 +433,14 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::BlockComment:
       if (isEOF(character)) {
-        std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: " << row << std::endl;
+        std::cerr
+            << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
+            << row << std::endl;
         isReading = false;
-      }
-      else if (isAsterisk(character)) {
+      } else if (isAsterisk(character)) {
         state = State::BlockCommentStar;
         ++pos;
-      }
-      else if (isNewLine(character)) {
+      } else if (isNewLine(character)) {
         ++row;
         ++pos;
       } else
@@ -468,7 +453,9 @@ TokenVector *tokenizer(const char *const str) {
       } else if (isAsterisk(character)) {
         ++pos;
       } else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: " << row << std::endl;
+        std::cerr
+            << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
+            << row << std::endl;
         isReading = false;
       } else if (isNewLine(character)) {
         ++pos;
@@ -489,11 +476,13 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::StringEscape;
       } else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
+                     "chiusa! Guarda riga: "
+                  << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
         isReading = false;
-      } else if(isNewLine(character)) {
+      } else if (isNewLine(character)) {
         ++row;
         ++pos;
       } else
@@ -501,7 +490,9 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::StringEscape:
       if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha chiusa! Guarda riga: " << newToken->row << std::endl;
+        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
+                     "chiusa! Guarda riga: "
+                  << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
         isReading = false;
@@ -522,11 +513,13 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::CharEscape;
       } else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto un carattere ma non l'ha chiuso! Guarda riga: " << newToken->row << std::endl;
+        std::cerr << "Errore: il file ha aperto un carattere ma non l'ha "
+                     "chiuso! Guarda riga: "
+                  << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
         isReading = false;
-      } else if(isNewLine(character)) {
+      } else if (isNewLine(character)) {
         ++row;
         ++pos;
       } else
@@ -534,7 +527,9 @@ TokenVector *tokenizer(const char *const str) {
       break;
     case State::CharEscape:
       if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto un carette ma non l'ha chiuso! Guarda riga: " << newToken->row << std::endl;
+        std::cerr << "Errore: il file ha aperto un carette ma non l'ha chiuso! "
+                     "Guarda riga: "
+                  << newToken->row << std::endl;
         delete newToken;
         newToken = nullptr;
         isReading = false;
@@ -552,12 +547,39 @@ TokenVector *tokenizer(const char *const str) {
   return vector;
 }
 
+const char *tokenTypeToString(const TokenType type) {
+  char *str = nullptr;
+  switch (type) {
+  case TokenType::Identifier:
+    return "Idnetifier";
+  case TokenType::Keyword:
+    return "Keyword";
+  case TokenType::Number:
+    return "Number";
+  case TokenType::Operator:
+    return "Operator";
+  case TokenType::Punctuation:
+    return "Punctuation";
+  case TokenType::String:
+    return "String";
+  case TokenType::Char:
+    return "Char";
+  }
+  return str;
+}
+
 void printTokens(const TokenVector *const vector, const char *const str) {
   for (int i = 0; i < vector->count; ++i) {
-    for (int j = 0; j < vector->tokens[i]->length; ++j) {
-      std::cout << str[vector->tokens[i]->start + j];
-    }
-    std::cout << std::endl;
+    const Token *const token = vector->tokens[i];
+    /* std::setw(CELL_WIDTH * 2 = 12) perché `Punctuation` è lunga 11
+     * std::left serve per allineare il testo a sinistra */
+    std::cout << std::left << token->row << " " << std::setw(CELL_WIDTH * 2)
+              << tokenTypeToString(token->type) << " |";
+
+    for (int j = 0; j < token->length; ++j)
+      std::cout << str[token->start + j];
+
+    std::cout << "|" << std::endl << std::right;
   }
 }
 
@@ -628,7 +650,7 @@ struct AlignmentTable {
 void printTableHeader(const AlignmentTable *const table,
                       const char *const str) {
   std::cout << std::endl;
-  /* la ε occupa 2 byte ma 1 sola colonna a schermo*/
+  /* la ε occupa 2 byte ma 1 sola colonna a schermo */
   std::cout << std::setw(CELL_WIDTH * 2 + 1) << "ε";
 
   for (int j = 0; j < table->cols - 1; ++j)
@@ -873,7 +895,7 @@ int main(int argc, char **argv) {
   if (str == nullptr)
     return 1;
 
-  TokenVector* vector = tokenizer(str);
+  TokenVector *vector = tokenizer(str);
   printTokens(vector, str);
 
   deleteTokenVector(vector);
