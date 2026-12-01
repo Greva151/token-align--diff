@@ -129,19 +129,10 @@ bool isSlash(const char character) { return character == '/'; }
 
 bool isAsterisk(const char character) { return character == '*'; }
 
-bool isOperator(const char character) {
-  return character == '+' || character == '-' || character == '*' ||
-         character == '/' || character == '%' || character == '&' ||
-         character == '|' || character == '^' || character == '>' ||
-         character == '<' || character == '=' || character == '!' ||
-         character == '~';
-}
-
 bool isPunctuation(const char character) {
-  return character == ';' || character == '.' || character == '[' ||
-         character == ']' || character == '(' || character == ')' ||
-         character == '{' || character == '}' || character == ',' ||
-         character == ':' || character == '?' || character == '#';
+  return character == ';' || character == '[' || character == ']' ||
+         character == '(' || character == ')' || character == '{' ||
+         character == '}' || character == ',' || character == '#';
 }
 
 bool isWhiteSpace(const char character) {
@@ -155,6 +146,8 @@ bool isEOF(const char character) { return character == '\0'; }
 bool isDoubleQuotationMark(const char character) { return character == '"'; }
 
 bool isBackslash(const char character) { return character == '\\'; }
+
+bool isEqualsSign(const char character) { return character == '='; }
 
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
@@ -237,6 +230,18 @@ const char *const KEYWORDS[] = {
  * `keyword` è globale */
 const int KEYWORD_COUNT = sizeof(KEYWORDS) / sizeof(KEYWORDS[0]);
 
+/* le posizioni non sono casuali, prima gli operatori da `3` cifre poi
+ * decrescendo questo perché se facessimo il contrario non verrebbero mai
+ * controllati gli operatori con più di un carattere */
+const char *const OPERATORS[] = {
+    "<<=", ">>=", "<=>", "->*", "...", "::", "->", ".*", "++", "--",
+    "<<",  ">>",  "<=",  ">=",  "==",  "!=", "&&", "||", "+=", "-=",
+    "*=",  "%=",  "&=",  "|=",  "^=",  "+",  "-",  "*",  "%",  "&",
+    "|",   "^",   "~",   "!",   "=",   "<",  ">",  ".",  ":",  "?"};
+
+/* mi dice il numero di operatori */
+const int OPERATOR_COUNT = sizeof(OPERATORS) / sizeof(OPERATORS[0]);
+
 ////////////////////////////////////////////////////////
 /// Funzioni e strutture dati per l'automa a
 /// stati finiti
@@ -300,6 +305,19 @@ Token *openToken(const int start, const int row, const TokenType type) {
   return token;
 }
 
+/* controlla se in `text`, a partire dalla posizione `start`, ci sono i primi
+ * `length` caratteri di `pattern`.
+ * Non legge mai oltre la fine di `test`: si ferma al primo carattere diverso,
+ * e il `\0` finale di `text` è diverso da qualsiasi carattere di `pattern`. */
+bool matchesAt(const char *const text, const char *const pattern,
+               const int start, const int length) {
+  int j;
+  for (j = 0; j < length; ++j)
+    if (text[start + j] != pattern[j])
+      break;
+  return j == length;
+}
+
 /* devo passare la dimensione del token perché essa viene impostata dalla
  * funzione `closeToken` che viene chiamata dopo questa funzione */
 bool isKeyword(const char *const str, const int start, const int tokenLength) {
@@ -308,15 +326,22 @@ bool isKeyword(const char *const str, const int start, const int tokenLength) {
     if (stringLength(KEYWORDS[i]) != tokenLength)
       continue;
 
-    int j;
-    for (j = 0; j < tokenLength; ++j)
-      if (KEYWORDS[i][j] != str[token->start + j])
-        break;
-    if (j == tokenLength)
+    if (matchesAt(str, KEYWORDS[i], start, tokenLength))
       return true;
   }
 
   return false;
+}
+
+/* controlla se il carattere che sto controllando è un operatore */
+int operatorLengthAt(const char *const str, const int start) {
+  for (int i = 0; i < OPERATOR_COUNT; ++i) {
+    int operatorLength = stringLength(OPERATORS[i]);
+
+    if (matchesAt(str, OPERATORS[i], start, operatorLength))
+      return operatorLength;
+  }
+  return 0;
 }
 
 /* TOKENIZER: Trasfroma il testo del file in una sequenza di token.
@@ -410,20 +435,30 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::Char;
       }
-      /* ultimo caso singolo carattere */
-      else {
-        TokenType type;
-
-        if (isOperator(character))
-          type = TokenType::Operator;
-        else if (isPunctuation(character))
-          type = TokenType::Punctuation;
-        /* carattere non previsto lo tratto come punteggiatura */
-        else
-          type = TokenType::Punctuation;
-
-        newToken = openToken(pos, row, type);
+      /* caso del numero che inizia con `.5` */
+      else if (isDot(character) && isDigit(str[pos + 1])) {
+        newToken = openToken(pos, row, TokenType::Number);
         ++pos;
+        state = State::Number;
+      }
+      /* ultimo caso Operator or Punctuation */
+      else {
+        newToken = openToken(pos, row, TokenType::Operator);
+
+        /* se il token è un operatore ritorna la sua lunghezza altrimenti 0 */
+        int operatorLength = operatorLengthAt(str, pos);
+        if (operatorLength > 0)
+          pos += operatorLength;
+        else if (isPunctuation(character)) {
+          newToken->type = TokenType::Punctuation;
+          ++pos;
+        }
+        /* carattere non previsto lo tratto come punteggiatura */
+        else {
+          newToken->type = TokenType::Punctuation;
+          ++pos;
+        }
+
         closeToken(vector, newToken, state, pos);
       }
       break;
@@ -485,6 +520,10 @@ TokenVector *tokenizer(const char *const str) {
         newToken = nullptr;
         state = State::BlockComment;
         ++pos;
+      } else if (isEqualsSign(character)) {
+        newToken->type = TokenType::Operator;
+        ++pos;
+        closeToken(vector, newToken, state, pos);
       } else
         closeToken(vector, newToken, state, pos);
       break;
