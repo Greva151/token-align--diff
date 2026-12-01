@@ -41,3 +41,28 @@ e operatori di più caratteri crescerà ancora.
 - prima e dopo il refactoring rilanciare gli stessi test: l'output deve essere
   identico (`x=ab;`, `f(x, y);`, `a/b`, `x-1`, `1e-5;`, `0xe+1`,
   `if(a){b[i]=1e-5;}`, `a\nb`, ...)
+
+## Idee per la funzione di score
+
+### Distinguere le keyword che sono tipi dalle altre
+
+Versione attuale (semplice): tutte le coppie di keyword diverse hanno lo stesso
+score.
+
+Versione più fine:
+- una seconda lista con le keyword che sono **tipi**: `int`, `double`, `float`,
+  `char`, `bool`, `long`, `short`, `signed`, `unsigned`, `void`, `auto`,
+  `wchar_t`, `char8_t`, `char16_t`, `char32_t`
+- tipo contro tipo (`int` → `double`): **piccolo mismatch** (score tra
+  `2 × GAP` e 0), perché cambiare il tipo di una variabile è una modifica
+  normale e l'output diventa "`int` → `double`"
+- tutte le altre coppie di keyword diverse (`int` → `while`,
+  `return` → `class`): **divieto** (score < `2 × GAP`), perché non sono "la
+  stessa cosa modificata" e l'output diventa "cancellato `int`, inserito
+  `while`"
+- la stessa idea vale per gli operatori: `+` contro `-` o `<` contro `<=`
+  (stessa famiglia: aritmetici, confronto, assegnamento) è un piccolo
+  mismatch, mentre `+` contro `->` è un divieto
+
+Promemoria sulla soglia: con la regola "in caso di parità vince la diagonale",
+per vietare una coppia serve uno score **strettamente minore** di `2 × GAP`.

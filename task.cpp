@@ -678,12 +678,12 @@ void printTokens(const TokenVector *const vector, const char *const str) {
      * std::left serve per allineare il testo a sinistra */
     std::cout << std::setw(ROW_WIDTH) << token->row << std::left << " "
               << std::setw(TOKEN_TYPE_WIDTH) << tokenTypeToString(token->type)
-              << " |";
+              << " | ";
 
     for (int j = 0; j < token->length; ++j)
       std::cout << str[token->start + j];
 
-    std::cout << "|" << std::endl << std::right;
+    std::cout << " |" << std::endl << std::right;
   }
 }
 
