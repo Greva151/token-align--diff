@@ -66,3 +66,23 @@ Versione più fine:
 
 Promemoria sulla soglia: con la regola "in caso di parità vince la diagonale",
 per vietare una coppia serve uno score **strettamente minore** di `2 × GAP`.
+
+### Gap affini (algoritmo di Gotoh)
+
+Limite del GAP fisso: aggiungere 10 token di fila costa come aggiungerne 10
+sparsi nel file, ma nel codice un blocco aggiunto tutto insieme è **una**
+modifica, non dieci.
+
+Idea dei gap affini:
+- **aprire** un buco costa tanto (`GAP_OPEN`, ad esempio -6)
+- **allungarlo** costa poco (`GAP_EXTEND`, ad esempio -1)
+- un buco lungo `k` costa `GAP_OPEN + (k - 1) × GAP_EXTEND`
+- così l'algoritmo preferisce pochi buchi lunghi a tanti buchi corti, che per
+  il codice (righe o blocchi aggiunti/tolti) è molto più naturale
+
+Costo:
+- servono **tre** tabelle invece di una: una per "l'ultimo passo era un match
+  o una sostituzione", una per "sono dentro un buco in alto" e una per "sono
+  dentro un buco a sinistra"
+- complessità sempre O(n·m) in tempo, ma memoria circa tripla
+- teoria e riferimenti in `ricerca/needleman-wunsch.md` (Gotoh, 1982)

@@ -149,6 +149,10 @@ bool isBackslash(const char character) { return character == '\\'; }
 
 bool isEqualsSign(const char character) { return character == '='; }
 
+bool isBrace(const char character) {
+  return character == '{' || character == '}';
+}
+
 ////////////////////////////////////////////////////////
 /// Definizione della struttura dati per l'automa
 /// a stati finiti
@@ -728,17 +732,18 @@ char *openAndReadFile(const char *const name, int &length) {
 /// Definizione della struttura dati Needleman–Wunsch
 ////////////////////////////////////////////////////////
 
-/* Match      = ↘ diagonale   +1
- * Substitute = ↘ diagonale   -1
- * Delete     = ↓ da sopra    -1
- * Insert     = → da sinistra -1 */
-
 enum class Move : char { None, Match, Substitute, Delete, Insert };
 
-/* tutti i valori si sommano */
-const int MATCH_SCORE = 1;
-const int MISMATCH_PENALTY = -1;
-const int GAP_PENALTY = -1;
+/* soglia = 2 x GAP_PENALTY: i punteggi sopra la soglia sono mismatch tollerati,
+ * quelli sotto sono divieti */
+const int BRACE_MATCH_SCORE = +8;
+const int MATCH_SCORE = +4;
+const int RENAME_SCORE = 0;
+const int VALUE_CHANGE_SCORE = -1;
+const int KEYWORD_CHANGE_SCORE = -2;
+const int SYMBOL_CHANGE_SCORE = -3;
+const int GAP_PENALTY = -2;
+const int FORBIDDEN_SCORE = -8;
 
 struct AlignmentTable {
   int **score;
@@ -844,6 +849,42 @@ void deleteAlignmentTable(AlignmentTable *const table) {
   delete[] table->move;
 
   delete table;
+}
+
+bool sameText(const Token *const t1, const Token *const t2,
+              const char *const str1, const char *const str2) {
+  return t1->length == t2->length &&
+         matchesAt(str1, str2 + t2->start, t1->start, t1->length);
+}
+
+int score(const Token *const t1, const Token *const t2, const char *const str1,
+          const char *const str2) {
+  /* se almeno una delle due è `{` o `}` posso controllarlo così perché nessun
+   * altro token inizia con la graffa */
+  if (isBrace(str1[t1->start]) || isBrace(str2[t2->start]))
+    return sameText(t1, t2, str1, str2) ? BRACE_MATCH_SCORE : FORBIDDEN_SCORE;
+  /* se hanno tipi diversi */
+  if (t1->type != t2->type)
+    return FORBIDDEN_SCORE;
+  /* controllo il testo */
+  if (sameText(t1, t2, str1, str2))
+    return MATCH_SCORE;
+  /* in base al tipo se si è modificata la stringa */
+  switch (t1->type) {
+  case TokenType::Identifier:
+    return RENAME_SCORE;
+  case TokenType::Number:
+  case TokenType::String:
+  case TokenType::Char:
+    return VALUE_CHANGE_SCORE;
+  case TokenType::Keyword:
+    return KEYWORD_CHANGE_SCORE;
+  case TokenType::Operator:
+  case TokenType::Punctuation:
+    return SYMBOL_CHANGE_SCORE;
+  }
+  assert(false);
+  return FORBIDDEN_SCORE;
 }
 
 /* inizializzo i bordi della tabella per l'allineamento globale */
