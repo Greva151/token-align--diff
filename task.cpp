@@ -752,6 +752,12 @@ struct AlignmentTable {
   int cols; /* dimensione seconda stringa + 1 */
 };
 
+struct Action {
+  Move move;
+  Token *token1;
+  Token *token2;
+};
+
 /////////////////////////////////////////////////////////////
 /// Implementazione Needleman–Wunsch algorithm per stringhe
 /////////////////////////////////////////////////////////////
@@ -902,46 +908,58 @@ void initBorders(AlignmentTable *const table) {
   table->move[0][0] = Move::None;
 }
 
-void reverseString(char *const str, const int size) {
+void reverseActions(TokenVector *const vector) {
   int i = 0;
-  int j = size - 1;
+  int j = vector->count - 1;
 
   while (i < j) {
-    char tmp = str[j];
-    str[j] = str[i];
-    str[i] = tmp;
+    Token *tmp = vector->tokens[j];
+    vector->tokens[j] = vector->tokens[i];
+    vector->tokens[i] = tmp;
     ++i;
     --j;
   }
 }
 
+void fillAction(Action *const actions, const int length, const Move move,
+                Token *const token1 = nullptr, Token *const token2 = nullptr) {
+  actions[length].move = move;
+  actions[length].token1 = token1;
+  actions[length].token2 = token2;
+}
+
 /* chi chiama `backtrack` deve sapere che `up` e `down` devono essere
  * grandi almeno `strlen(str1) + strlen(str2) + 1` altrimenti scrive
  * fuori dalla memoria */
-int backtrack(const AlignmentTable *const table, const char *const str1,
-              const char *const str2, char *const up, char *const down) {
+Action *const backtrack(const AlignmentTable *const table,
+                        const TokenVector *const vector1,
+                        const TokenVector *const vector2) {
   int i = table->rows - 1;
   int j = table->cols - 1;
   int length = 0;
+
+  Action *const actions = new Action[i];
 
   /* continuo fino a quando non sono in (0, 0) */
   while (table->move[i][j] != Move::None) {
     switch (table->move[i][j]) {
     case Move::Match:
     case Move::Substitute:
-      up[length] = str1[i - 1];
-      down[length] = str2[j - 1];
+      fillAction(actions, length, Move::Match, vector1->tokens[i - 1],
+                 vector2->tokens[j - 1]);
       --i;
       --j;
       break;
     case Move::Delete:
-      up[length] = str1[i - 1];
-      down[length] = '-';
+      actions[length].move = Move::Delete;
+      actions[length].token1 = vector1->tokens[i - 1];
+      actions[length].token2 = nullptr;
       --i;
       break;
     case Move::Insert:
-      up[length] = '-';
-      down[length] = str2[j - 1];
+      actions[length].move = Move::Insert;
+      actions[length].token1 = nullptr;
+      actions[length].token2 = vector2->tokens[j - 1];
       --j;
       break;
     /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo
@@ -954,25 +972,23 @@ int backtrack(const AlignmentTable *const table, const char *const str1,
     ++length;
   }
 
-  reverseString(up, length);
-  reverseString(down, length);
+  reverseTokenVector(up);
 
-  up[length] = '\0';
-  down[length] = '\0';
-
-  return length;
+  return actions;
 }
 
-void fillTable(AlignmentTable *const table, const char *const str1,
+void fillTable(AlignmentTable *const table, const TokenVector *const vector1,
+               const TokenVector *const vector2, const char *const str1,
                const char *const str2) {
   /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si
    * cambia solo con > stretto)*/
-  for (int i = 1; i < table->rows; ++i)
+  for (int i = 1; i < table->rows; ++i) {
+    const Token *const t1 = vector1->tokens[i - 1];
     for (int j = 1; j < table->cols; ++j) {
-      bool isMatch = (str1[i - 1] == str2[j - 1]);
+      const Token *const t2 = vector2->tokens[j - 1];
+      bool isMatch = sameText(t1, t2, str1, str2);
 
-      int diagonal = table->score[i - 1][j - 1] +
-                     (isMatch ? MATCH_SCORE : MISMATCH_PENALTY);
+      int diagonal = table->score[i - 1][j - 1] + score(t1, t2, str1, str2);
       int up = table->score[i - 1][j] + GAP_PENALTY;
       int left = table->score[i][j - 1] + GAP_PENALTY;
 
@@ -992,34 +1008,35 @@ void fillTable(AlignmentTable *const table, const char *const str1,
       table->score[i][j] = best;
       table->move[i][j] = bestMove;
     }
+  }
 }
 
-void needlemanWunsch(const char *const str1, const char *const str2,
-                     const int size1, const int size2) {
+void needlemanWunsch(const TokenVector *const vector1,
+                     const TokenVector *const vector2, const char *const str1,
+                     const char *const str2) {
+  const int size1 = vector1->count;
+  const int size2 = vector2->count;
+
   AlignmentTable *table = createAlignmentTable(size1, size2);
 
   initBorders(table);
 
-  fillTable(table, str1, str2);
+  fillTable(table, vector1, vector2, str1, str2);
 
   printScoreTable(table, str1, str2);
   printMoveTable(table, str1, str2);
 
-  char *const topRow = new char[size1 + size2 + 1];
-  char *const bottomRow = new char[size1 + size2 + 1];
+  const Action *const actions = backtrack(table, vector1, vector2);
 
-  int size = backtrack(table, str1, str2, topRow, bottomRow);
+  // for (int i = 0; i < size; ++i)
+  //   std::cout << topRow[i] << " ";
+  // std::cout << std::endl;
 
-  for (int i = 0; i < size; ++i)
-    std::cout << topRow[i] << " ";
-  std::cout << std::endl;
+  // for (int i = 0; i < size; ++i)
+  //   std::cout << bottomRow[i] << " ";
+  // std::cout << std::endl;
 
-  for (int i = 0; i < size; ++i)
-    std::cout << bottomRow[i] << " ";
-  std::cout << std::endl;
-
-  delete[] topRow;
-  delete[] bottomRow;
+  delete actions;
   deleteAlignmentTable(table);
 }
 
@@ -1034,17 +1051,29 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  int length;
-  char *str = openAndReadFile(argv[1], length);
+  int length1;
+  int length2;
+  char *str1 = openAndReadFile(argv[1], length1);
+  char *str2 = openAndReadFile(argv[2], length2);
 
-  if (str == nullptr)
+  if (str1 == nullptr)
     return 1;
+  if (str2 == nullptr) {
+    delete[] str1;
+    return 1;
+  }
 
-  TokenVector *vector = tokenizer(str);
-  printTokens(vector, str);
+  TokenVector *vector1 = tokenizer(str1);
+  TokenVector *vector2 = tokenizer(str2);
+  // printTokens(vector1, str1);
+  // printTokens(vector2, str2);
 
-  deleteTokenVector(vector);
-  delete[] str;
+  needlemanWunsch(vector1, vector2, str1, str2);
+
+  deleteTokenVector(vector1);
+  deleteTokenVector(vector2);
+  delete[] str1;
+  delete[] str2;
 
   return 0;
 }
