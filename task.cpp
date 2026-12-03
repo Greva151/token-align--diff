@@ -69,6 +69,7 @@
 #include <cassert>
 #include <fstream>
 #include <iomanip> /* per la stampa della tabella */
+#include <ios>
 #include <iostream>
 
 /* padding per la stampa della tabella */
@@ -817,6 +818,59 @@ char moveToChar(const Move move) {
   return '?';
 }
 
+void printToken(const Token *const token, const char *const str) {
+  for (int i = token->start; i < token->start + token->length; ++i)
+    std::cout << str[i];
+}
+
+void printActionPrefix(const char symbol, const Token *const token1,
+                       const Token *const token2) {
+  std::cout << symbol << " " << std::left;
+
+  if (token1 != nullptr)
+    std::cout << std::setw(ROW_WIDTH) << token1->row;
+  else
+    std::cout << std::setw(ROW_WIDTH);
+
+  if (token2 != nullptr)
+    std::cout << std::setw(ROW_WIDTH) << token2->row;
+  else
+    std::cout << std::setw(ROW_WIDTH);
+
+  std::cout << " " << std::right;
+}
+
+void printActions(const Action *const actions, const int actionsLength,
+                  const char *const str1, const char *const str2) {
+  for (int i = 0; i < actionsLength; ++i) {
+    switch (actions[i].move) {
+    case Move::Match:
+      printActionPrefix('=', actions[i].token1, actions[i].token2);
+      printToken(actions[i].token1, str1);
+      break;
+    case Move::Substitute:
+      printActionPrefix('~', actions[i].token1, actions[i].token2);
+      printToken(actions[i].token1, str1);
+      std::cout << " ---> ";
+      printToken(actions[i].token2, str2);
+      break;
+    case Move::Delete:
+      printActionPrefix('-', actions[i].token1, actions[i].token2);
+      printToken(actions[i].token1, str1);
+      break;
+    case Move::Insert:
+      printActionPrefix('+', actions[i].token1, actions[i].token2);
+      printToken(actions[i].token2, str2);
+      break;
+    case Move::None:
+      assert(false);
+      break;
+    }
+    std::cout << std::endl;
+  }
+}
+
+/* da cambiare con la nuova versione dei token */
 void printMoveTable(const AlignmentTable *const table, const char *str1,
                     const char *str2) {
   printTableHeader(table, str2);
@@ -1033,13 +1087,7 @@ void needlemanWunsch(const TokenVector *const vector1,
   const Action *const actions =
       backtrack(table, vector1, vector2, actionsLength);
 
-  // for (int i = 0; i < size; ++i)
-  //   std::cout << topRow[i] << " ";
-  // std::cout << std::endl;
-
-  // for (int i = 0; i < size; ++i)
-  //   std::cout << bottomRow[i] << " ";
-  // std::cout << std::endl;
+  printActions(actions, actionsLength, str1, str2);
 
   delete[] actions;
   deleteAlignmentTable(table);
