@@ -65,6 +65,7 @@
  * allineare lettera per lettera, allinei "pezzi di codice"
  */
 
+#include <algorithm>
 #include <cassert>
 #include <fstream>
 #include <iomanip> /* per la stampa della tabella */
@@ -908,58 +909,60 @@ void initBorders(AlignmentTable *const table) {
   table->move[0][0] = Move::None;
 }
 
-void reverseActions(TokenVector *const vector) {
+void reverseActions(Action *const actions, const int length) {
   int i = 0;
-  int j = vector->count - 1;
+  int j = length - 1;
 
   while (i < j) {
-    Token *tmp = vector->tokens[j];
-    vector->tokens[j] = vector->tokens[i];
-    vector->tokens[i] = tmp;
+    Action tmp = actions[j];
+    actions[j] = actions[i];
+    actions[i] = tmp;
     ++i;
     --j;
   }
 }
 
 void fillAction(Action *const actions, const int length, const Move move,
-                Token *const token1 = nullptr, Token *const token2 = nullptr) {
+                Token *const token1, Token *const token2) {
   actions[length].move = move;
   actions[length].token1 = token1;
   actions[length].token2 = token2;
 }
 
-/* chi chiama `backtrack` deve sapere che `up` e `down` devono essere
- * grandi almeno `strlen(str1) + strlen(str2) + 1` altrimenti scrive
- * fuori dalla memoria */
-Action *const backtrack(const AlignmentTable *const table,
-                        const TokenVector *const vector1,
-                        const TokenVector *const vector2) {
+Action *backtrack(const AlignmentTable *const table,
+                  const TokenVector *const vector1,
+                  const TokenVector *const vector2, int &length) {
   int i = table->rows - 1;
   int j = table->cols - 1;
-  int length = 0;
+  length = 0;
 
-  Action *const actions = new Action[i];
+  /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
+   * token del secondo inserito: un'azione per token quindi `rows + cols` */
+  Action *const actions = new Action[i + j];
 
   /* continuo fino a quando non sono in (0, 0) */
   while (table->move[i][j] != Move::None) {
     switch (table->move[i][j]) {
     case Move::Match:
-    case Move::Substitute:
       fillAction(actions, length, Move::Match, vector1->tokens[i - 1],
                  vector2->tokens[j - 1]);
       --i;
       --j;
       break;
+    case Move::Substitute:
+      fillAction(actions, length, Move::Substitute, vector1->tokens[i - 1],
+                 vector2->tokens[j - 1]);
+      --i;
+      --j;
+      break;
     case Move::Delete:
-      actions[length].move = Move::Delete;
-      actions[length].token1 = vector1->tokens[i - 1];
-      actions[length].token2 = nullptr;
+      fillAction(actions, length, Move::Delete, vector1->tokens[i - 1],
+                 nullptr);
       --i;
       break;
     case Move::Insert:
-      actions[length].move = Move::Insert;
-      actions[length].token1 = nullptr;
-      actions[length].token2 = vector2->tokens[j - 1];
+      fillAction(actions, length, Move::Insert, nullptr,
+                 vector2->tokens[j - 1]);
       --j;
       break;
     /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo
@@ -972,7 +975,7 @@ Action *const backtrack(const AlignmentTable *const table,
     ++length;
   }
 
-  reverseTokenVector(up);
+  reverseActions(actions, length);
 
   return actions;
 }
@@ -1023,10 +1026,12 @@ void needlemanWunsch(const TokenVector *const vector1,
 
   fillTable(table, vector1, vector2, str1, str2);
 
-  printScoreTable(table, str1, str2);
-  printMoveTable(table, str1, str2);
+  // printScoreTable(table, str1, str2);
+  // printMoveTable(table, str1, str2);
 
-  const Action *const actions = backtrack(table, vector1, vector2);
+  int actionsLength = 0;
+  const Action *const actions =
+      backtrack(table, vector1, vector2, actionsLength);
 
   // for (int i = 0; i < size; ++i)
   //   std::cout << topRow[i] << " ";
@@ -1036,7 +1041,7 @@ void needlemanWunsch(const TokenVector *const vector1,
   //   std::cout << bottomRow[i] << " ";
   // std::cout << std::endl;
 
-  delete actions;
+  delete[] actions;
   deleteAlignmentTable(table);
 }
 
@@ -1052,12 +1057,12 @@ int main(int argc, char **argv) {
   }
 
   int length1;
-  int length2;
   char *str1 = openAndReadFile(argv[1], length1);
-  char *str2 = openAndReadFile(argv[2], length2);
-
   if (str1 == nullptr)
     return 1;
+
+  int length2;
+  char *str2 = openAndReadFile(argv[2], length2);
   if (str2 == nullptr) {
     delete[] str1;
     return 1;
