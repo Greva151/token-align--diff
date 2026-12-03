@@ -65,11 +65,9 @@
  * allineare lettera per lettera, allinei "pezzi di codice"
  */
 
-#include <algorithm>
 #include <cassert>
 #include <fstream>
 #include <iomanip> /* per la stampa della tabella */
-#include <ios>
 #include <iostream>
 
 /* padding per la stampa della tabella */
@@ -80,6 +78,12 @@ const int INITIAL_CAPACITY = 16;
 const int ROW_WIDTH = 6;
 /* padding per la stampa del tipo di token */
 const int TOKEN_TYPE_WIDTH = 12;
+
+/* costanti per la stampa colorata */
+const char *const COLOR_RED = "\033[31m";
+const char *const COLOR_GREEN = "\033[32m";
+const char *const COLOR_YELLOW = "\033[33m";
+const char *const COLOR_RESET = "\033[0m";
 
 ////////////////////////////////////////////////////////
 /// Funzioni ausiliarie
@@ -830,12 +834,12 @@ void printActionPrefix(const char symbol, const Token *const token1,
   if (token1 != nullptr)
     std::cout << std::setw(ROW_WIDTH) << token1->row;
   else
-    std::cout << std::setw(ROW_WIDTH);
+    std::cout << std::setw(ROW_WIDTH) << "";
 
   if (token2 != nullptr)
     std::cout << std::setw(ROW_WIDTH) << token2->row;
   else
-    std::cout << std::setw(ROW_WIDTH);
+    std::cout << std::setw(ROW_WIDTH) << "";
 
   std::cout << " " << std::right;
 }
@@ -849,16 +853,19 @@ void printActions(const Action *const actions, const int actionsLength,
       printToken(actions[i].token1, str1);
       break;
     case Move::Substitute:
+      std::cout << COLOR_YELLOW;
       printActionPrefix('~', actions[i].token1, actions[i].token2);
       printToken(actions[i].token1, str1);
       std::cout << " ---> ";
       printToken(actions[i].token2, str2);
       break;
     case Move::Delete:
+      std::cout << COLOR_RED;
       printActionPrefix('-', actions[i].token1, actions[i].token2);
       printToken(actions[i].token1, str1);
       break;
     case Move::Insert:
+      std::cout << COLOR_GREEN;
       printActionPrefix('+', actions[i].token1, actions[i].token2);
       printToken(actions[i].token2, str2);
       break;
@@ -866,6 +873,7 @@ void printActions(const Action *const actions, const int actionsLength,
       assert(false);
       break;
     }
+    std::cout << COLOR_RESET;
     std::cout << std::endl;
   }
 }
