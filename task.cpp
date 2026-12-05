@@ -825,8 +825,23 @@ char moveToChar(const Move move) {
   return '?';
 }
 
-bool sameGroup(const Action a1, const Action a2) {
-  return (a1.move == a2.move && ((a1.token1 != nullptr && a1.token1->row && a2.token1->row) || (a1.token2 != nullptr && a1.token2->row && a2.token2->row)));
+/* Due azioni stanno sullo stesso gruppo se:
+ *   1. hanno la stessa mossa
+ *   2. se c'è token1, le righe di token1 sono uguali
+ *   3. se c'è token2, le righe di token2 sono uguali */
+bool sameGroup(const Action *const a1, const Action *const a2) {
+  if (a1->move != a2->move)
+    return false;
+
+  bool oldEqual = (a1->token1 == nullptr) || (a1->token1->row && a2->token1->row);
+  bool newEqual = (a2->token2 == nullptr) || (a1->token2->row && a2->token2->row);
+
+  return oldEqual && newEqual;
+}
+
+void printGroup(const char *const str, const int start, const int end) {
+  for (int i = start; i < end; ++i)
+    std::cout << str[i];
 }
 
 void printToken(const Token *const token, const char *const str) {
@@ -857,44 +872,58 @@ void printActions(const Action *const actions, const int actionsLength,
   int j = 0;
   while(i < actionsLength) {
     j = i;
+
+    while(j < actionsLength && sameGroup(&actions[i], &actions[j])) {
+      ++j;
+    }
+
+    int start;
+    int end;
+
     switch (actions[i].move) {
     case Move::Match:
       if (!SHOW_MATCHES)
         break;
       printActionPrefix('=', actions[i].token1, actions[i].token2);
-      while(sameGroup(actions[i], actions[j])) {
-        printToken(actions[j].token1, str1);
-        ++j;
-      }
-      i = j;
+      start = actions[i].token1->start;
+      end = actions[j - 1].token1->start + actions[j - 1].token1->length;
+      printGroup(str1, start, end);
       std::cout << std::endl;
       break;
     case Move::Substitute:
       std::cout << COLOR_YELLOW;
       printActionPrefix('~', actions[i].token1, actions[i].token2);
-      printToken(actions[i].token1, str1);
+      start = actions[i].token1->start;
+      end = actions[j - 1].token1->start + actions[j - 1].token1->length;
+      printGroup(str1, start, end);
       std::cout << " ---> ";
-      printToken(actions[i].token2, str2);
+      start = actions[i].token2->start;
+      end = actions[j - 1].token2->start + actions[j - 1].token2->length;
+      printGroup(str2, start, end);
       std::cout << std::endl;
       break;
     case Move::Delete:
       std::cout << COLOR_RED;
       printActionPrefix('-', actions[i].token1, actions[i].token2);
-      printToken(actions[i].token1, str1);
+      start = actions[i].token1->start;
+      end = actions[j - 1].token1->start + actions[j - 1].token1->length;
+      printGroup(str1, start, end);
       std::cout << std::endl;
       break;
     case Move::Insert:
       std::cout << COLOR_GREEN;
       printActionPrefix('+', actions[i].token1, actions[i].token2);
-      printToken(actions[i].token2, str2);
+      start = actions[i].token2->start;
+      end = actions[j - 1].token2->start + actions[j - 1].token2->length;
+      printGroup(str2, start, end);
       std::cout << std::endl;
       break;
     case Move::None:
       assert(false);
       break;
     }
+    i = j;
     std::cout << COLOR_RESET;
-    ++i;
   }
 }
 
