@@ -86,7 +86,7 @@ const char *const COLOR_YELLOW = "\033[33m";
 const char *const COLOR_RESET = "\033[0m";
 
 /* sceglie se si stampano i token che hanno un MATCHES o meno */
-const bool SHOW_MATCHES = false;
+const bool SHOW_MATCHES = true;
 
 ////////////////////////////////////////////////////////
 /// Funzioni ausiliarie
@@ -825,8 +825,8 @@ char moveToChar(const Move move) {
   return '?';
 }
 
-bool sameGroup(const Action *const a1, const Action *const a2) {
-  return a1->move == a2->move && a1->token1->row == a2->token1->row;
+bool sameGroup(const Action a1, const Action a2) {
+  return a1.move == a2.move && a1.token1->row == a2.token1->row;
 }
 
 void printToken(const Token *const token, const char *const str) {
@@ -853,13 +853,19 @@ void printActionPrefix(const char symbol, const Token *const token1,
 
 void printActions(const Action *const actions, const int actionsLength,
                   const char *const str1, const char *const str2) {
-  for (int i = 0; i < actionsLength; ++i) {
+  int i = 0;
+  int j = 0;
+  while(i < actionsLength) {
     switch (actions[i].move) {
     case Move::Match:
       if (!SHOW_MATCHES)
         break;
       printActionPrefix('=', actions[i].token1, actions[i].token2);
-      printToken(actions[i].token1, str1);
+      while(sameGroup(actions[i], actions[j])) {
+        printToken(actions[i].token1, str1);
+        ++j;
+      }
+      i = j;
       std::cout << std::endl;
       break;
     case Move::Substitute:
@@ -887,6 +893,7 @@ void printActions(const Action *const actions, const int actionsLength,
       break;
     }
     std::cout << COLOR_RESET;
+    ++i;
   }
 }
 
