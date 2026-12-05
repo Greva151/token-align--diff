@@ -826,7 +826,7 @@ char moveToChar(const Move move) {
 }
 
 bool sameGroup(const Action a1, const Action a2) {
-  return a1.move == a2.move && a1.token1->row == a2.token1->row;
+  return (a1.move == a2.move && ((a1.token1 != nullptr && a1.token1->row && a2.token1->row) || (a1.token2 != nullptr && a1.token2->row && a2.token2->row)));
 }
 
 void printToken(const Token *const token, const char *const str) {
@@ -856,13 +856,14 @@ void printActions(const Action *const actions, const int actionsLength,
   int i = 0;
   int j = 0;
   while(i < actionsLength) {
+    j = i;
     switch (actions[i].move) {
     case Move::Match:
       if (!SHOW_MATCHES)
         break;
       printActionPrefix('=', actions[i].token1, actions[i].token2);
       while(sameGroup(actions[i], actions[j])) {
-        printToken(actions[i].token1, str1);
+        printToken(actions[j].token1, str1);
         ++j;
       }
       i = j;
