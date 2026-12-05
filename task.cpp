@@ -85,6 +85,9 @@ const char *const COLOR_GREEN = "\033[32m";
 const char *const COLOR_YELLOW = "\033[33m";
 const char *const COLOR_RESET = "\033[0m";
 
+/* sceglie se si stampano i token che hanno un MATCHES o meno */
+const bool SHOW_MATCHES = false;
+
 ////////////////////////////////////////////////////////
 /// Funzioni ausiliarie
 ////////////////////////////////////////////////////////
@@ -822,6 +825,10 @@ char moveToChar(const Move move) {
   return '?';
 }
 
+bool sameGroup(const Action *const a1, const Action *const a2) {
+  return a1->move == a2->move && a1->token1->row == a2->token1->row;
+}
+
 void printToken(const Token *const token, const char *const str) {
   for (int i = token->start; i < token->start + token->length; ++i)
     std::cout << str[i];
@@ -849,8 +856,11 @@ void printActions(const Action *const actions, const int actionsLength,
   for (int i = 0; i < actionsLength; ++i) {
     switch (actions[i].move) {
     case Move::Match:
+      if (!SHOW_MATCHES)
+        break;
       printActionPrefix('=', actions[i].token1, actions[i].token2);
       printToken(actions[i].token1, str1);
+      std::cout << std::endl;
       break;
     case Move::Substitute:
       std::cout << COLOR_YELLOW;
@@ -858,23 +868,25 @@ void printActions(const Action *const actions, const int actionsLength,
       printToken(actions[i].token1, str1);
       std::cout << " ---> ";
       printToken(actions[i].token2, str2);
+      std::cout << std::endl;
       break;
     case Move::Delete:
       std::cout << COLOR_RED;
       printActionPrefix('-', actions[i].token1, actions[i].token2);
       printToken(actions[i].token1, str1);
+      std::cout << std::endl;
       break;
     case Move::Insert:
       std::cout << COLOR_GREEN;
       printActionPrefix('+', actions[i].token1, actions[i].token2);
       printToken(actions[i].token2, str2);
+      std::cout << std::endl;
       break;
     case Move::None:
       assert(false);
       break;
     }
     std::cout << COLOR_RESET;
-    std::cout << std::endl;
   }
 }
 
