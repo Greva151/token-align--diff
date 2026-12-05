@@ -70,8 +70,6 @@
 #include <iomanip> /* per la stampa della tabella */
 #include <iostream>
 
-/* padding per la stampa della tabella */
-const int CELL_WIDTH = 6;
 /* dimensione iniziale del TokenVector */
 const int INITIAL_CAPACITY = 16;
 /* padding per la stampa del numero di riga del token */
@@ -771,60 +769,6 @@ struct Action {
 /// Implementazione Needleman–Wunsch algorithm per stringhe
 /////////////////////////////////////////////////////////////
 
-void printTableHeader(const AlignmentTable *const table,
-                      const char *const str) {
-  std::cout << std::endl;
-  /* la ε occupa 2 byte ma 1 sola colonna a schermo */
-  std::cout << std::setw(CELL_WIDTH * 2 + 1) << "ε";
-
-  for (int j = 0; j < table->cols - 1; ++j)
-    std::cout << std::setw(CELL_WIDTH) << str[j];
-  std::cout << std::endl;
-}
-
-void printRowLabel(const int row, const char *str) {
-  if (row == 0)
-    std::cout << std::setw(CELL_WIDTH + 1) << "ε";
-  else
-    std::cout << std::setw(CELL_WIDTH) << str[row - 1];
-}
-
-void printScoreTable(const AlignmentTable *const table, const char *const str1,
-                     const char *const str2) {
-  std::cout << std::showpos; /* mostra i segni dei numeri */
-
-  printTableHeader(table, str2);
-
-  for (int i = 0; i < table->rows; ++i) {
-    printRowLabel(i, str1);
-    for (int j = 0; j < table->cols; ++j)
-      std::cout << std::setw(CELL_WIDTH) << table->score[i][j];
-    std::cout << std::endl;
-  }
-
-  /* smette di mostrare il segno di tutti i numeri */
-  std::cout << std::noshowpos;
-}
-
-/* serve per la stampa della tabella */
-char moveToChar(const Move move) {
-  switch (move) {
-  case Move::Match:
-    return 'M';
-  case Move::Substitute:
-    return 'S';
-  case Move::Delete:
-    return 'D';
-  case Move::Insert:
-    return 'I';
-  case Move::None:
-    return '-';
-  }
-  /* caso in cui non dovremmo mai trovarci */
-  assert(false);
-  return '?';
-}
-
 /* Due azioni stanno sullo stesso gruppo se:
  *   1. hanno la stessa mossa
  *   2. se c'è token1, le righe di token1 sono uguali
@@ -843,11 +787,6 @@ void printGroup(const Token *const t1, const Token *const t2, const char *const 
   int start = t1->start;
   int end = t2->start + t2->length;
   for (int i = start; i < end; ++i)
-    std::cout << str[i];
-}
-
-void printToken(const Token *const token, const char *const str) {
-  for (int i = token->start; i < token->start + token->length; ++i)
     std::cout << str[i];
 }
 
@@ -913,18 +852,6 @@ void printActions(const Action *const actions, const int actionsLength,
     }
     i = j;
     std::cout << COLOR_RESET;
-  }
-}
-
-/* da cambiare con la nuova versione dei token */
-void printMoveTable(const AlignmentTable *const table, const char *str1,
-                    const char *str2) {
-  printTableHeader(table, str2);
-  for (int i = 0; i < table->rows; ++i) {
-    printRowLabel(i, str1);
-    for (int j = 0; j < table->cols; ++j)
-      std::cout << std::setw(CELL_WIDTH) << moveToChar(table->move[i][j]);
-    std::cout << std::endl;
   }
 }
 
@@ -1125,9 +1052,6 @@ void needlemanWunsch(const TokenVector *const vector1,
   initBorders(table);
 
   fillTable(table, vector1, vector2, str1, str2);
-
-  // printScoreTable(table, str1, str2);
-  // printMoveTable(table, str1, str2);
 
   int actionsLength = 0;
   const Action *const actions =
