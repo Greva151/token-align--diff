@@ -834,7 +834,7 @@ bool sameGroup(const Action *const a1, const Action *const a2) {
     return false;
 
   bool oldEqual = (a1->token1 == nullptr) || (a1->token1->row == a2->token1->row);
-  bool newEqual = (a2->token1 == nullptr) || (a1->token2->row == a2->token2->row);
+  bool newEqual = (a2->token2 == nullptr) || (a1->token2->row == a2->token2->row);
 
   return oldEqual && newEqual;
 }
