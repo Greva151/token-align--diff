@@ -1041,12 +1041,14 @@ int main(int argc, char **argv) {
   if (argc < 3) {
     std::cerr << "Errore: mancano dei parametri '" << argv[0]
               << " nome1.txt nome2.txt'" << std::endl
-              << "usare l'opzione `-f` per avere la stampa completa!" << std::endl;
+              << "usare l'opzione `-f` per avere la stampa completa!"
+              << std::endl;
     return 1;
   }
 
   int pos = 1;
-  if (stringLength(argv[pos]) == 2 && argv[pos][0] == '-' && argv[pos][1] == 'f') {
+  if (stringLength(argv[pos]) == 2 && argv[pos][0] == '-' &&
+      argv[pos][1] == 'f') {
     SHOW_MATCHES = true;
     ++pos;
   }
