@@ -8,7 +8,7 @@
  * `G A T T O`
  * `G A T O  `
  *
- * Vuoi capire cosa è cambiato fra la prima e la seconda. "Allienare" significa
+ * Vuoi capire cosa è cambiato fra la prima e la seconda. "Allineare" significa
  * metterle una sopra l'altra in modo che i caratteri uguali stiano nella stessa
  * colonna.
  * Dove non c'è corrispondenza si mette un buco, scritto `-`.
@@ -24,8 +24,8 @@
  * Le quattro cose che possono succedere in una colonna:
  * 1) A/A -> (MATCH): carattere uguale, nessun cambiamento
  * 2) A/E -> (MISMATCH): carattere sostituito
- * 3) A/- -> (CANCELLAZZIONE): c'era nella prima, nella seconda no
- * 4) -/A -> (INSERIMENTO): non c'era, nella seconda è stata aggiunto
+ * 3) A/- -> (CANCELLAZIONE): c'era nella prima, nella seconda no
+ * 4) -/A -> (INSERIMENTO): non c'era, nella seconda è stata aggiunta
  *
  * PROBLEMA: gli allineamenti possibili sono tantissimi
  * Anche per `GATTO` e `GATO` potrei scrivere cose sbagliate ma "legali":
@@ -48,18 +48,18 @@
  *
  * NEEDLEMAN-WUNSCH: Provare tutti gli allineamenti possibili richiederebbe un
  * tempo enorme. needleman-wunsch è il metodo furbo per trovare il migliore
- * senza provarli tutti. Lo fa riepiendo una tabella (matrice `M`). L'idea è
- * questa: nella casella M[i][j] scrivi "il punteggio migliore per allienare le
+ * senza provarli tutti. Lo fa riempiendo una tabella (matrice `M`). L'idea è
+ * questa: nella casella M[i][j] scrivi "il punteggio migliore per allineare le
  * prime `i` lettere della parola `1` con le prime `j` lettere della parola
  * `2`". Ogni casella si calcola guardando solo tre vicine già calcolate:
  * diagonale ↘   sopra ↓
  *          sinistra → [ M[i][j] ]
- * - Diagonale: accopio le due lettere (+1 se uguali, -1 se diverse)
+ * - Diagonale: accoppio le due lettere (+1 se uguali, -1 se diverse)
  * - Sopra: cancello una lettera della parola `1` (-1)
  * - Sinistra: inserisco una lettera della parola `2` (-1)
  * Fra le tre prendi la più alta. Quando hai riempito tutta la tabella, l'ultima
- * casella in casso a destra contiene il punteggio migliore. Poi torni indietro
- * seguendo le freccie che hai scelto (matrice `P`) e ottieni l'allineamento.
+ * casella in basso a destra contiene il punteggio migliore. Poi torni indietro
+ * seguendo le frecce che hai scelto (matrice `P`) e ottieni l'allineamento.
  *
  * TASK: Al posto di due parole hai due versioni di un file C++. Invece di
  * allineare lettera per lettera, allinei "pezzi di codice"
@@ -67,7 +67,8 @@
 
 #include <cassert>
 #include <fstream>
-#include <iomanip> /* per la stampa della tabella */
+/* serve a 'setw' per la stampa delle azioni e dei token */
+#include <iomanip>
 #include <iostream>
 
 /* dimensione iniziale del TokenVector */
@@ -83,7 +84,7 @@ const char *const COLOR_GREEN = "\033[32m";
 const char *const COLOR_YELLOW = "\033[33m";
 const char *const COLOR_RESET = "\033[0m";
 
-/* sceglie se si stampano i token che hanno un MATCHES o meno */
+/* sceglie se stampare anche le azioni di MATCH */
 const bool SHOW_MATCHES = true;
 
 ////////////////////////////////////////////////////////
@@ -238,10 +239,10 @@ const char *const KEYWORDS[] = {
     "xor",           "xor_eq"};
 
 /* byte totali diviso i byte di un elemento, `sizeof()` funziona perché
- * `keyword` è globale */
+ * KEYWORDS è un array (non un puntatore) visibile qui */
 const int KEYWORD_COUNT = sizeof(KEYWORDS) / sizeof(KEYWORDS[0]);
 
-/* le posizioni non sono casuali, prima gli operatori da `3` cifre poi
+/* le posizioni non sono casuali, prima gli operatori da `3` caratteri poi
  * decrescendo questo perché se facessimo il contrario non verrebbero mai
  * controllati gli operatori con più di un carattere */
 const char *const OPERATORS[] = {
@@ -265,7 +266,7 @@ struct TokenVector {
 };
 
 TokenVector *createTokenVector(const int capacity = INITIAL_CAPACITY) {
-  /* nel caso in cui a venga chiamata la funzione con `capacity = 0` */
+  /* nel caso in cui venga chiamata la funzione con `capacity = 0` */
   assert(capacity > 0);
 
   TokenVector *const vector = new TokenVector;
@@ -307,7 +308,7 @@ void closeToken(TokenVector *const vector, Token *&token, State &state,
   state = State::Start;
 }
 
-/* crea il token e gli assegna il proprio stato */
+/* crea il token e gli assegna il proprio tipo */
 Token *openToken(const int start, const int row, const TokenType type) {
   Token *token = new Token;
   token->start = start;
@@ -318,7 +319,7 @@ Token *openToken(const int start, const int row, const TokenType type) {
 
 /* controlla se in `text`, a partire dalla posizione `start`, ci sono i primi
  * `length` caratteri di `pattern`.
- * Non legge mai oltre la fine di `test`: si ferma al primo carattere diverso,
+ * Non legge mai oltre la fine di `text`: si ferma al primo carattere diverso,
  * e il `\0` finale di `text` è diverso da qualsiasi carattere di `pattern`. */
 bool matchesAt(const char *const text, const char *const pattern,
                const int start, const int length) {
@@ -344,7 +345,7 @@ bool isKeyword(const char *const str, const int start, const int tokenLength) {
   return false;
 }
 
-/* controlla se il carattere che sto controllando è un operatore */
+/* restituisce la lunghezza dell'operatore, oppure 0 */
 int operatorLengthAt(const char *const str, const int start) {
   for (int i = 0; i < OPERATOR_COUNT; ++i) {
     int operatorLength = stringLength(OPERATORS[i]);
@@ -355,7 +356,7 @@ int operatorLengthAt(const char *const str, const int start) {
   return 0;
 }
 
-/* TOKENIZER: Trasfroma il testo del file in una sequenza di token.
+/* TOKENIZER: Trasforma il testo del file in una sequenza di token.
  * Bisogna capire, carattere per carattere, che cosa si sta leggendo.
  * Per questo la funzione è un automa a stati finiti deterministico (DFA):
  *    - `state` dice in che situazione mi trovo
@@ -365,14 +366,14 @@ int operatorLengthAt(const char *const str, const int start) {
  *      il token.
  *
  * FUNZIONAMENTO: Quando da `Start` entro in uno stato salvo `start = pos`, cioè
- * dove inizia il token. Quando chiudo la posizione è `pos - start`.
+ * dove inizia il token. E' la lunghezza a essere `pos - start`.
  *
- * Il carrattere che chiude un token appartiene al token successivo, in
+ * Il carattere che chiude un token appartiene al token successivo, in
  * quel caso torno in `Start` senza avanzare `pos`, così il carattere viene
  * riletto.
  *
- * Gli stati `Slash`, `BlockCommentStart` e `StringEscape` servono a ricordare
- * l'ultimo carattere letto quando da solo non basta a decidere.
+ * Gli stati `Slash`, `BlockCommentStar`, `StringEscape`, `NumberExponent` e `CharEscape`
+ * servono a ricordare l'ultimo carattere letto quando da solo non basta a decidere.
  *
  * Le keyword non hanno uno stato: si leggono come identificatori e, quando il
  * token è chiuso, si controlla se il testo è nella lista delle keyword.
@@ -380,7 +381,7 @@ int operatorLengthAt(const char *const str, const int start) {
  * Regola del "boccone più lungo" (maximal munch): un token continua finché
  * può, quindi `count1` è solo identificatore e `<=` un solo operatore.
  *
- * I commenti e gli spazi vengono saltati senza creare token, mai i '\n' vengono
+ * I commenti e gli spazi vengono saltati senza creare token, ma i '\n' vengono
  * contati anche dentro i commenti per tenere giusto `row`.
  *
  * Il `\0` finale chiude l'eventuale token in corso; se arriva mentre sono
@@ -418,7 +419,7 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         ++row;
       }
-      /* inizia per una lettere o un trattino basso */
+      /* inizia per una lettera o un trattino basso */
       else if (isAlpha(character) || isUnderscore(character)) {
         newToken = openToken(pos, row, TokenType::Identifier);
         ++pos;
@@ -452,7 +453,7 @@ TokenVector *tokenizer(const char *const str) {
         ++pos;
         state = State::Number;
       }
-      /* ultimo caso Operator or Punctuation */
+      /* ultimo caso Operator o Punctuation */
       else {
         newToken = openToken(pos, row, TokenType::Operator);
 
@@ -755,8 +756,8 @@ const int FORBIDDEN_SCORE = -8;
 struct AlignmentTable {
   int **score;
   Move **move;
-  int rows; /* dimensione prima stringa + 1 */
-  int cols; /* dimensione seconda stringa + 1 */
+  int rows; /* numero di token del primo file + 1 */
+  int cols; /* numero di token del secondo file + 1 */
 };
 
 struct Action {
@@ -766,10 +767,10 @@ struct Action {
 };
 
 /////////////////////////////////////////////////////////////
-/// Implementazione Needleman–Wunsch algorithm per stringhe
+/// Implementazione Needleman–Wunsch algorithm per token
 /////////////////////////////////////////////////////////////
 
-/* Due azioni stanno sullo stesso gruppo se:
+/* Due azioni stanno nello stesso gruppo se:
  *   1. hanno la stessa mossa
  *   2. se c'è token1, le righe di token1 sono uguali
  *   3. se c'è token2, le righe di token2 sono uguali */
@@ -964,7 +965,8 @@ Action *backtrack(const AlignmentTable *const table,
   length = 0;
 
   /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
-   * token del secondo inserito: un'azione per token quindi `rows + cols` */
+   * token del secondo inserito: un'azione per token quindi è `(rows - 1) + (cols - 1)`
+   * ovvero `count1 + count2` */
   Action *const actions = new Action[i + j];
 
   /* continuo fino a quando non sono in (0, 0) */
@@ -1088,8 +1090,6 @@ int main(int argc, char **argv) {
 
   TokenVector *vector1 = tokenizer(str1);
   TokenVector *vector2 = tokenizer(str2);
-  // printTokens(vector1, str1);
-  // printTokens(vector2, str2);
 
   needlemanWunsch(vector1, vector2, str1, str2);
 
