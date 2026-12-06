@@ -75,8 +75,6 @@
 const int INITIAL_CAPACITY = 16;
 /* padding per la stampa del numero di riga del token */
 const int ROW_WIDTH = 6;
-/* padding per la stampa del tipo di token */
-const int TOKEN_TYPE_WIDTH = 12;
 
 /* costanti per la stampa colorata */
 const char *const COLOR_RED = "\033[31m";
@@ -179,7 +177,7 @@ enum class State : char {
   String,           /* sono dentro `"..."` */
   StringEscape,     /* dentro una stringa, ho appena letto `\`*/
   Char,             /* sono dentro 'a' */
-  CharEscape
+  CharEscape        /* dentro un char, ho appena letto un `\` */
 };
 
 ////////////////////////////////////////////////////////
@@ -366,7 +364,7 @@ int operatorLengthAt(const char *const str, const int start) {
  *      il token.
  *
  * FUNZIONAMENTO: Quando da `Start` entro in uno stato salvo `start = pos`, cioè
- * dove inizia il token. E' la lunghezza a essere `pos - start`.
+ * dove inizia il token. Quando chiudo il token,la sua lunghezza è `pos - start`
  *
  * Il carattere che chiude un token appartiene al token successivo, in
  * quel caso torno in `Start` senza avanzare `pos`, così il carattere viene
@@ -661,44 +659,6 @@ TokenVector *tokenizer(const char *const str) {
   return vector;
 }
 
-const char *tokenTypeToString(const TokenType type) {
-  switch (type) {
-  case TokenType::Identifier:
-    return "Identifier";
-  case TokenType::Keyword:
-    return "Keyword";
-  case TokenType::Number:
-    return "Number";
-  case TokenType::Operator:
-    return "Operator";
-  case TokenType::Punctuation:
-    return "Punctuation";
-  case TokenType::String:
-    return "String";
-  case TokenType::Char:
-    return "Char";
-  }
-  /* situazione in cui il programma non si deve trovare */
-  assert(false);
-  return "?";
-}
-
-void printTokens(const TokenVector *const vector, const char *const str) {
-  for (int i = 0; i < vector->count; ++i) {
-    const Token *const token = vector->tokens[i];
-    /* std::setw(12) perché `Punctuation` è lunga 11
-     * std::left serve per allineare il testo a sinistra */
-    std::cout << std::setw(ROW_WIDTH) << token->row << std::left << " "
-              << std::setw(TOKEN_TYPE_WIDTH) << tokenTypeToString(token->type)
-              << " | ";
-
-    for (int j = 0; j < token->length; ++j)
-      std::cout << str[token->start + j];
-
-    std::cout << " |" << std::endl << std::right;
-  }
-}
-
 ////////////////////////////////////////////////////////
 /// Funzioni per la lettura da file
 ////////////////////////////////////////////////////////
@@ -760,6 +720,8 @@ struct AlignmentTable {
   int cols; /* numero di token del secondo file + 1 */
 };
 
+/* è una colonna dell'allineamento e il valore di `nullptr`
+ * indica il buco */
 struct Action {
   Move move;
   Token *token1;
@@ -779,11 +741,12 @@ bool sameGroup(const Action *const a1, const Action *const a2) {
     return false;
 
   bool oldEqual = (a1->token1 == nullptr) || (a1->token1->row == a2->token1->row);
-  bool newEqual = (a2->token2 == nullptr) || (a1->token2->row == a2->token2->row);
+  bool newEqual = (a1->token2 == nullptr) || (a1->token2->row == a2->token2->row);
 
   return oldEqual && newEqual;
 }
 
+/* stampa il testo originale dal primo all'ultimo token, spazi compresi */
 void printGroup(const Token *const t1, const Token *const t2, const char *const str) {
   int start = t1->start;
   int end = t2->start + t2->length;
@@ -957,6 +920,7 @@ void fillAction(Action *const actions, const int length, const Move move,
   actions[length].token2 = token2;
 }
 
+/* restituisce le azioni in ordine, chi chiama deve fare la `delete[]` */
 Action *backtrack(const AlignmentTable *const table,
                   const TokenVector *const vector1,
                   const TokenVector *const vector2, int &length) {
