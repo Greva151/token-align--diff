@@ -82,9 +82,6 @@ const char *const COLOR_GREEN = "\033[32m";
 const char *const COLOR_YELLOW = "\033[33m";
 const char *const COLOR_RESET = "\033[0m";
 
-/* sceglie se stampare anche le azioni di MATCH */
-bool SHOW_MATCHES = false;
-
 ////////////////////////////////////////////////////////
 /// Funzioni ausiliarie
 ////////////////////////////////////////////////////////
@@ -776,7 +773,7 @@ void printActionPrefix(const char symbol, const Token *const token1,
 }
 
 void printActions(const Action *const actions, const int actionsLength,
-                  const char *const str1, const char *const str2) {
+                  const char *const str1, const char *const str2, const bool showMatches) {
   int i = 0;
   int j = 0;
   while (i < actionsLength) {
@@ -788,7 +785,7 @@ void printActions(const Action *const actions, const int actionsLength,
 
     switch (actions[i].move) {
     case Move::Match:
-      if (!SHOW_MATCHES)
+      if (!showMatches)
         break;
       printActionPrefix('=', actions[i].token1, actions[i].token2);
       printGroup(actions[i].token1, actions[j - 1].token1, str1);
@@ -1013,7 +1010,7 @@ void fillTable(AlignmentTable *const table, const TokenVector *const vector1,
 
 void needlemanWunsch(const TokenVector *const vector1,
                      const TokenVector *const vector2, const char *const str1,
-                     const char *const str2) {
+                     const char *const str2, const bool showMatches) {
   const int size1 = vector1->count;
   const int size2 = vector2->count;
 
@@ -1027,7 +1024,7 @@ void needlemanWunsch(const TokenVector *const vector1,
   const Action *const actions =
       backtrack(table, vector1, vector2, actionsLength);
 
-  printActions(actions, actionsLength, str1, str2);
+  printActions(actions, actionsLength, str1, str2, showMatches);
 
   delete[] actions;
   deleteAlignmentTable(table);
@@ -1038,19 +1035,22 @@ void needlemanWunsch(const TokenVector *const vector1,
 ////////////////////////////////////////////////////////
 
 int main(int argc, char **argv) {
-  if (argc < 3) {
-    std::cerr << "Errore: mancano dei parametri '" << argv[0]
-              << " nome1.txt nome2.txt'" << std::endl
-              << "usare l'opzione `-f` per avere la stampa completa!"
-              << std::endl;
-    return 1;
-  }
+  /* sceglie se stampare anche le azioni di MATCH */
+  bool showMatches = false;
 
   int pos = 1;
   if (stringLength(argv[pos]) == 2 && argv[pos][0] == '-' &&
       argv[pos][1] == 'f') {
-    SHOW_MATCHES = true;
+    showMatches = true;
     ++pos;
+  }
+
+  if (argc - pos < 2) {
+    std::cerr << "Errore: mancano dei parametri '" << argv[0]
+              << " [-f] vecchio.txt nuovo.txt'" << std::endl
+              << "usare l'opzione `-f` per avere la stampa completa!"
+              << std::endl;
+    return 1;
   }
 
   int length1;
@@ -1061,7 +1061,6 @@ int main(int argc, char **argv) {
 
   int length2;
   char *str2 = openAndReadFile(argv[pos], length2);
-  ++pos;
   if (str2 == nullptr) {
     delete[] str1;
     return 1;
@@ -1070,7 +1069,7 @@ int main(int argc, char **argv) {
   TokenVector *vector1 = tokenizer(str1);
   TokenVector *vector2 = tokenizer(str2);
 
-  needlemanWunsch(vector1, vector2, str1, str2);
+  needlemanWunsch(vector1, vector2, str1, str2, showMatches);
 
   deleteTokenVector(vector1);
   deleteTokenVector(vector2);
