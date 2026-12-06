@@ -83,7 +83,7 @@ const char *const COLOR_YELLOW = "\033[33m";
 const char *const COLOR_RESET = "\033[0m";
 
 /* sceglie se stampare anche le azioni di MATCH */
-const bool SHOW_MATCHES = true;
+bool SHOW_MATCHES = false;
 
 ////////////////////////////////////////////////////////
 /// Funzioni ausiliarie
@@ -1038,19 +1038,28 @@ void needlemanWunsch(const TokenVector *const vector1,
 ////////////////////////////////////////////////////////
 
 int main(int argc, char **argv) {
-  if (argc != 3) {
+  if (argc < 3) {
     std::cerr << "Errore: mancano dei parametri '" << argv[0]
-              << " nome1.txt nome2.txt'" << std::endl;
+              << " nome1.txt nome2.txt'" << std::endl
+              << "usare l'opzione `-f` per avere la stampa completa!" << std::endl;
     return 1;
   }
 
+  int pos = 1;
+  if (stringLength(argv[pos]) == 2 && argv[pos][0] == '-' && argv[pos][1] == 'f') {
+    SHOW_MATCHES = true;
+    ++pos;
+  }
+
   int length1;
-  char *str1 = openAndReadFile(argv[1], length1);
+  char *str1 = openAndReadFile(argv[pos], length1);
+  ++pos;
   if (str1 == nullptr)
     return 1;
 
   int length2;
-  char *str2 = openAndReadFile(argv[2], length2);
+  char *str2 = openAndReadFile(argv[pos], length2);
+  ++pos;
   if (str2 == nullptr) {
     delete[] str1;
     return 1;
