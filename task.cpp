@@ -773,7 +773,8 @@ void printActionPrefix(const char symbol, const Token *const token1,
 }
 
 void printActions(const Action *const actions, const int actionsLength,
-                  const char *const str1, const char *const str2, const bool showMatches) {
+                  const char *const str1, const char *const str2,
+                  const bool showMatches) {
   int i = 0;
   int j = 0;
   while (i < actionsLength) {
