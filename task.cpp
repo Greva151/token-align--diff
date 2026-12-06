@@ -370,8 +370,9 @@ int operatorLengthAt(const char *const str, const int start) {
  * quel caso torno in `Start` senza avanzare `pos`, così il carattere viene
  * riletto.
  *
- * Gli stati `Slash`, `BlockCommentStar`, `StringEscape`, `NumberExponent` e `CharEscape`
- * servono a ricordare l'ultimo carattere letto quando da solo non basta a decidere.
+ * Gli stati `Slash`, `BlockCommentStar`, `StringEscape`, `NumberExponent` e
+ * `CharEscape` servono a ricordare l'ultimo carattere letto quando da solo non
+ * basta a decidere.
  *
  * Le keyword non hanno uno stato: si leggono come identificatori e, quando il
  * token è chiuso, si controlla se il testo è nella lista delle keyword.
@@ -740,14 +741,17 @@ bool sameGroup(const Action *const a1, const Action *const a2) {
   if (a1->move != a2->move)
     return false;
 
-  bool oldEqual = (a1->token1 == nullptr) || (a1->token1->row == a2->token1->row);
-  bool newEqual = (a1->token2 == nullptr) || (a1->token2->row == a2->token2->row);
+  bool oldEqual =
+      (a1->token1 == nullptr) || (a1->token1->row == a2->token1->row);
+  bool newEqual =
+      (a1->token2 == nullptr) || (a1->token2->row == a2->token2->row);
 
   return oldEqual && newEqual;
 }
 
 /* stampa il testo originale dal primo all'ultimo token, spazi compresi */
-void printGroup(const Token *const t1, const Token *const t2, const char *const str) {
+void printGroup(const Token *const t1, const Token *const t2,
+                const char *const str) {
   int start = t1->start;
   int end = t2->start + t2->length;
   for (int i = start; i < end; ++i)
@@ -775,10 +779,10 @@ void printActions(const Action *const actions, const int actionsLength,
                   const char *const str1, const char *const str2) {
   int i = 0;
   int j = 0;
-  while(i < actionsLength) {
+  while (i < actionsLength) {
     j = i;
 
-    while(j < actionsLength && sameGroup(&actions[i], &actions[j])) {
+    while (j < actionsLength && sameGroup(&actions[i], &actions[j])) {
       ++j;
     }
 
@@ -929,8 +933,8 @@ Action *backtrack(const AlignmentTable *const table,
   length = 0;
 
   /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
-   * token del secondo inserito: un'azione per token quindi è `(rows - 1) + (cols - 1)`
-   * ovvero `count1 + count2` */
+   * token del secondo inserito: un'azione per token quindi è `(rows - 1) +
+   * (cols - 1)` ovvero `count1 + count2` */
   Action *const actions = new Action[i + j];
 
   /* continuo fino a quando non sono in (0, 0) */
