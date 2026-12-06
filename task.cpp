@@ -1039,15 +1039,15 @@ int main(int argc, char **argv) {
   bool showMatches = false;
 
   int pos = 1;
-  if (stringLength(argv[pos]) == 2 && argv[pos][0] == '-' &&
+  if (argc > 1 && stringLength(argv[pos]) == 2 && argv[pos][0] == '-' &&
       argv[pos][1] == 'f') {
     showMatches = true;
     ++pos;
   }
 
-  if (argc - pos < 2) {
+  if (argc - pos != 2) {
     std::cerr << "Errore: mancano dei parametri '" << argv[0]
-              << " [-f] vecchio.txt nuovo.txt'" << std::endl
+              << " [-f] vecchio.cpp nuovo.cpp'" << std::endl
               << "usare l'opzione `-f` per avere la stampa completa!"
               << std::endl;
     return 1;
