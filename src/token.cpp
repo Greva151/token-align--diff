@@ -1,6 +1,5 @@
 #include "token.h"
-#include "string.h"
-
+#include "char_utils.h"
 /* devo passare la dimensione del token perché essa viene impostata dalla
  * funzione `closeToken` che viene chiamata dopo questa funzione */
 bool isKeyword(const char *const str, const int start, const int tokenLength) {

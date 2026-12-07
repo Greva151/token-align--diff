@@ -1,4 +1,4 @@
-#include "string.h"
+#include "char_utils.h"
 
 int stringLength(const char *const str) {
   int length = 0;

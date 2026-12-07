@@ -2,9 +2,9 @@
 
 #include <cassert>
 #include "token.h"
-#include "string.h"
 #include "token_vector.h"
 #include "token_type.h"
+#include "char_utils.h"
 #include "print.h"
 
 AlignmentTable *createAlignmentTable(const int rows, const int cols) {

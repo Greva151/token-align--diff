@@ -1,7 +1,7 @@
 #include <cassert>
 #include <iostream>
 #include "token_vector.h"
-#include "string.h"
+#include "char_utils.h"
 
 TokenVector *createTokenVector(const int capacity) {
   /* nel caso in cui venga chiamata la funzione con `capacity = 0` */
