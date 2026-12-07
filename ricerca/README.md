@@ -1,9 +1,9 @@
-# Ricerca per il task 6
+# Theory notes for project 06
 
-Appunti di teoria raccolti durante lo sviluppo del task (scritti con l'aiuto di Claude).
+Theory notes collected while developing the project (in Italian, written with the help of Claude).
 
-| File | Contenuto |
+| File | Contents |
 |---|---|
-| [`needleman-wunsch.md`](needleman-wunsch.md) | allineamento di sequenze, Needleman-Wunsch, esercizio GATTO/GATO, varianti, complessità, storia |
-| [`automi-e-tokenizer.md`](automi-e-tokenizer.md) | cos'è un token, come si scrive un tokenizer, esercizi su carta, teoria degli automi a stati finiti |
-| [`funzione-di-score.md`](funzione-di-score.md) | cos'è il GAP, la soglia `2 × GAP`, come scegliere i punteggi, la tabella dello score per i token, esercizi, limiti |
+| [`needleman-wunsch.md`](needleman-wunsch.md) | sequence alignment, Needleman-Wunsch, the GATTO/GATO worked example, variants, complexity, history |
+| [`automi-e-tokenizer.md`](automi-e-tokenizer.md) | what a token is, how to write a tokenizer, pen-and-paper exercises, finite automata theory |
+| [`funzione-di-score.md`](funzione-di-score.md) | what the GAP is, the `2 × GAP` threshold, how to choose the scores, the token scoring table, exercises, limitations |
