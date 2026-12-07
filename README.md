@@ -1,4 +1,6 @@
-# 06 · Structural C++ diff with Needleman-Wunsch
+# token-align-diff
+
+**Structural C++ diff with Needleman-Wunsch.**
 
 A program that compares two versions of a C++ file and describes what changed. Unlike `diff`, which works line by line, the comparison is done **token by token** with the **Needleman-Wunsch** global alignment algorithm (originally from bioinformatics, for DNA and protein sequences). The scoring function is designed for source code:
 
@@ -6,6 +8,14 @@ A program that compares two versions of a C++ file and describes what changed. U
 - it tolerates "natural" edits, such as renaming a variable or changing a value or a type;
 - it never mixes up different categories: an identifier is never mistaken for a number;
 - it ignores spaces, tabs, newlines and comments.
+
+## About this project
+
+This project started as an assignment for the [Algorithms and Data Structures Laboratory](https://github.com/Greva151/Algorithms-and-Data-Structures-Laboratory) course at the University of Parma, and now lives on as a personal project.
+
+In this repository **I don't use the STL**: no `std::vector`, `std::string`, `std::map` or `std::sort`, only the standard I/O streams to read files and print the output. I want to implement every data structure and algorithm myself, because writing them is the best way to understand them.
+
+The goal is simple: to have fun studying theoretical computer science (automata, dynamic programming, sequence alignment) and to put new algorithms into practice to make this program better, one step at a time.
 
 ## Example
 
@@ -112,3 +122,7 @@ The [`ricerca/`](ricerca) folder contains the notes written during development (
 - [`needleman-wunsch.md`](ricerca/needleman-wunsch.md): sequence alignment, the algorithm, its history and variants, lower bounds below O(n·m)
 - [`automi-e-tokenizer.md`](ricerca/automi-e-tokenizer.md): tokenizers and finite automata theory (DFA, NFA, regular expressions)
 - [`funzione-di-score.md`](ricerca/funzione-di-score.md): how the scoring function and the 2 × GAP threshold are chosen
+
+## License
+
+Released under the MIT License, see [LICENSE](LICENSE).
