@@ -28,10 +28,9 @@ static void closeToken(Lexer *const lexer) {
 
 /* crea il token e gli assegna il proprio tipo */
 static void openToken(Lexer *const lexer, const TokenType type) {
-  if (lexer->current != nullptr) {
-    std::cerr << "Errore: il token precedente non è ancora stato chiuso" << std::endl;
-    assert(false);
-  }
+  if (lexer->current != nullptr)
+    assert(lexer->current == nullptr && "Errore: il token precedente non è ancora stato chiuso");
+
   lexer->current = new Token;
   lexer->current->start = lexer->pos;
   lexer->current->row = lexer->row;
