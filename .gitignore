@@ -1,0 +1,8 @@
+# File oggetto prodotti dalla compilazione
+*.o
+
+# Dipendenze dagli header generate da -MMD
+*.d
+
+# Eseguibile (la / iniziale indica solo quello nella cartella principale)
+/aligndiff
