@@ -38,7 +38,7 @@ int main() {                        int main() {
 ```
 
 ```
-$ ./task test/test1.cpp test/test2.cpp
+$ ./aligndiff test/test1.cpp test/test2.cpp
 ~ 3     3      count ---> total
 ~ 4     4      count ---> total
 ~ 5     5      count ---> total
@@ -92,13 +92,31 @@ The table `score[i][j]` holds the best score for aligning the first `i` tokens o
 
 where *n* and *m* are the number of tokens of the two files.
 
-## Running
+## Building and running
+
+Requires `make` and a C++17 compiler (`g++` by default).
 
 ```bash
-g++ -std=c++17 -Wall -Wextra -O2 task.cpp -o task
-./task old.cpp new.cpp       # changes only
-./task -f old.cpp new.cpp    # unchanged parts too
+make                              # builds ./aligndiff
+./aligndiff old.cpp new.cpp       # changes only
+./aligndiff -f old.cpp new.cpp    # unchanged parts too
+make clean                        # removes the build outputs
 ```
+
+The build is incremental: only modified files are recompiled, including the files affected by a changed header.
+
+## Project structure
+
+| Path | Contents |
+|---|---|
+| `main.cpp` | command-line parsing and file reading |
+| `src/tokenizer` | the finite-state automaton that turns source text into tokens |
+| `src/token_vector` | dynamic array of tokens |
+| `src/token` | token definition, keyword and operator recognition, token comparison |
+| `src/char_utils` | character classification helpers |
+| `src/needleman_wunsch` | alignment table, scoring function, backtracking |
+| `src/action`, `src/print` | alignment actions and their grouped output |
+| `src/move.h`, `src/state.h`, `src/token_type.h` | enums |
 
 Test cases in [`test/`](test):
 
