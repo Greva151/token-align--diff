@@ -1,5 +1,5 @@
-#ifndef __STATE_H
-#define __STATE_H
+#ifndef STATE_H
+#define STATE_H
 
 enum class State : char {
   Start,          /* sono tra due token */
@@ -17,4 +17,4 @@ enum class State : char {
   CharEscape        /* dentro un char, ho appena letto un `\` */
 };
 
-#endif /* __STATE_H */
+#endif /* STATE_H */

@@ -1,5 +1,5 @@
-#ifndef __STRING_H
-#define __STRING_H
+#ifndef STRING_H
+#define STRING_H
 
 int stringLength(const char *const str);
 bool isAlpha(const char character);
@@ -24,4 +24,4 @@ bool isBrace(const char character);
 bool matchesAt(const char *const text, const char *const pattern,
                const int start, const int length);
 
-#endif /* __STRING_H */
+#endif /* STRING_H */

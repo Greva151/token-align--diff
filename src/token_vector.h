@@ -1,5 +1,5 @@
-#ifndef __TOKEN_VECTOR_H
-#define __TOKEN_VECTOR_H
+#ifndef TOKEN_VECTOR_H
+#define TOKEN_VECTOR_H
 
 #include "token.h"
 #include "state.h"
@@ -21,4 +21,4 @@ void closeToken(TokenVector *const vector, Token *&token, State &state,
 Token *openToken(const int start, const int row, const TokenType type);
 TokenVector *tokenizer(const char *const str);
 
-#endif /* __TOKEN__VECTOR_H */
+#endif /* TOKEN__VECTOR_H */

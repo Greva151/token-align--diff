@@ -1,5 +1,5 @@
-#ifndef __TOKEN_TYPE_H
-#define __TOKEN_TYPE_H
+#ifndef TOKEN_TYPE_H
+#define TOKEN_TYPE_H
 
 enum class TokenType : char {
   Keyword,
@@ -11,4 +11,4 @@ enum class TokenType : char {
   Char
 };
 
-#endif /* __TOKEN_TYPE_H */
+#endif /* TOKEN_TYPE_H */

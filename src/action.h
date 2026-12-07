@@ -1,5 +1,5 @@
-#ifndef __ACTION_H
-#define __ACTION_H
+#ifndef ACTION_H
+#define ACTION_H
 
 #include "token.h"
 #include "move.h"
@@ -14,4 +14,4 @@ struct Action {
 
 bool sameGroup(const Action *const a1, const Action *const a2);
 
-#endif /* __ACTION_H */
+#endif /* ACTION_H */

@@ -1,5 +1,5 @@
-#ifndef __PRINT_H
-#define __PRINT_H
+#ifndef PRINT_H
+#define PRINT_H
 
 #include "token.h"
 #include "needleman_wunsch.h"
@@ -21,4 +21,4 @@ void printActions(const Action *const actions, const int actionsLength,
                   const char *const str1, const char *const str2,
                   const bool showMatches);
 
-#endif /* __PRINT_H */
+#endif /* PRINT_H */
