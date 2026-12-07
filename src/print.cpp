@@ -6,8 +6,17 @@
 #include <cassert>
 #include "token.h"
 
+/* padding per la stampa del numero di riga del token */
+static const int ROW_WIDTH = 6;
+
+/* costanti per la stampa colorata */
+static const char *const COLOR_RED = "\033[31m";
+static const char *const COLOR_GREEN = "\033[32m";
+static const char *const COLOR_YELLOW = "\033[33m";
+static const char *const COLOR_RESET = "\033[0m";
+
 /* stampa il testo originale dal primo all'ultimo token, spazi compresi */
-void printGroup(const Token *const t1, const Token *const t2,
+static void printGroup(const Token *const t1, const Token *const t2,
                 const char *const str) {
   int start = t1->start;
   int end = t2->start + t2->length;
@@ -15,7 +24,7 @@ void printGroup(const Token *const t1, const Token *const t2,
     std::cout << str[i];
 }
 
-void printActionPrefix(const char symbol, const Token *const token1,
+static void printActionPrefix(const char symbol, const Token *const token1,
                        const Token *const token2) {
   std::cout << symbol << " " << std::left;
 

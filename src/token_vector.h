@@ -2,9 +2,11 @@
 #define TOKEN_VECTOR_H
 
 #include "token.h"
-#include "state.h"
 
-/* dimensione iniziale del TokenVector */
+/* dimensione iniziale del TokenVector non posso metterlo
+ * dentro `token_vector.cpp` come tutti gli altri elementi
+ * statici perché ne ho bisogno per la definizione della funzione
+ * `createTokenVector` */
 static const int INITIAL_CAPACITY = 16;
 
 struct TokenVector {
@@ -16,9 +18,5 @@ struct TokenVector {
 TokenVector *createTokenVector(const int capacity = INITIAL_CAPACITY);
 void deleteTokenVector(TokenVector *const vector);
 void addToken(TokenVector *const vector, Token *const t);
-void closeToken(TokenVector *const vector, Token *&token, State &state,
-                const int pos);
-Token *openToken(const int start, const int row, const TokenType type);
-TokenVector *tokenizer(const char *const str);
 
-#endif /* TOKEN__VECTOR_H */
+#endif /* TOKEN_VECTOR_H */

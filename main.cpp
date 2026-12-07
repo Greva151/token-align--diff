@@ -65,12 +65,12 @@
  * allineare lettera per lettera, allinei "pezzi di codice"
  */
 
-#include <cassert>
 #include <fstream>
 #include <iostream>
-#include "src/string.h"
+#include "src/char_utils.h"
 #include "src/token_vector.h"
 #include "src/needleman_wunsch.h"
+#include "src/tokenizer.h"
 
 ////////////////////////////////////////////////////////
 /// Funzioni per la lettura da file

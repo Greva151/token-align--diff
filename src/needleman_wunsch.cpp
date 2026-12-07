@@ -6,8 +6,29 @@
 #include "token_type.h"
 #include "char_utils.h"
 #include "print.h"
+#include "move.h"
+#include "action.h"
 
-AlignmentTable *createAlignmentTable(const int rows, const int cols) {
+struct AlignmentTable {
+  int **score;
+  Move **move;
+  int rows; /* numero di token del primo file + 1 */
+  int cols; /* numero di token del secondo file + 1 */
+};
+
+/* soglia = 2 x GAP_PENALTY: i punteggi sopra la soglia sono mismatch tollerati,
+ * quelli sotto sono divieti */
+static const int BRACE_MATCH_SCORE = +8;
+static const int MATCH_SCORE = +4;
+static const int RENAME_SCORE = 0;
+static const int VALUE_CHANGE_SCORE = -1;
+static const int KEYWORD_CHANGE_SCORE = -2;
+static const int SYMBOL_CHANGE_SCORE = -3;
+static const int GAP_PENALTY = -2;
+static const int FORBIDDEN_SCORE = -8;
+
+
+static AlignmentTable *createAlignmentTable(const int rows, const int cols) {
   AlignmentTable *table = new AlignmentTable;
 
   table->rows = rows + 1;
@@ -25,7 +46,7 @@ AlignmentTable *createAlignmentTable(const int rows, const int cols) {
   return table;
 }
 
-void deleteAlignmentTable(AlignmentTable *const table) {
+static void deleteAlignmentTable(AlignmentTable *const table) {
   for (int i = 0; i < table->rows; ++i)
     delete[] table->score[i];
   delete[] table->score;
@@ -37,7 +58,7 @@ void deleteAlignmentTable(AlignmentTable *const table) {
   delete table;
 }
 
-int score(const Token *const t1, const Token *const t2, const char *const str1,
+static int score(const Token *const t1, const Token *const t2, const char *const str1,
           const char *const str2) {
   /* se almeno una delle due è `{` o `}` posso controllarlo così perché nessun
    * altro token inizia con la graffa */
@@ -68,7 +89,7 @@ int score(const Token *const t1, const Token *const t2, const char *const str1,
 }
 
 /* inizializzo i bordi della tabella per l'allineamento globale */
-void initBorders(AlignmentTable *const table) {
+static void initBorders(AlignmentTable *const table) {
   for (int i = 0; i < table->rows; ++i)
     table->score[i][0] = i * GAP_PENALTY;
   for (int j = 0; j < table->cols; ++j)
@@ -82,7 +103,7 @@ void initBorders(AlignmentTable *const table) {
   table->move[0][0] = Move::None;
 }
 
-void reverseActions(Action *const actions, const int length) {
+static void reverseActions(Action *const actions, const int length) {
   int i = 0;
   int j = length - 1;
 
@@ -95,7 +116,7 @@ void reverseActions(Action *const actions, const int length) {
   }
 }
 
-void fillAction(Action *const actions, const int length, const Move move,
+static void fillAction(Action *const actions, const int length, const Move move,
                 Token *const token1, Token *const token2) {
   actions[length].move = move;
   actions[length].token1 = token1;
@@ -103,7 +124,7 @@ void fillAction(Action *const actions, const int length, const Move move,
 }
 
 /* restituisce le azioni in ordine, chi chiama deve fare la `delete[]` */
-Action *backtrack(const AlignmentTable *const table,
+static Action *backtrack(const AlignmentTable *const table,
                   const TokenVector *const vector1,
                   const TokenVector *const vector2, int &length) {
   int i = table->rows - 1;
@@ -155,7 +176,7 @@ Action *backtrack(const AlignmentTable *const table,
   return actions;
 }
 
-void fillTable(AlignmentTable *const table, const TokenVector *const vector1,
+static void fillTable(AlignmentTable *const table, const TokenVector *const vector1,
                const TokenVector *const vector2, const char *const str1,
                const char *const str2) {
   /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si
