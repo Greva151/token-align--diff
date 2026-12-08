@@ -1,8 +1,8 @@
 #ifndef ACTION_H
 #define ACTION_H
 
-#include "token.h"
 #include "move.h"
+#include "token.h"
 
 /* è una colonna dell'allineamento e il valore di `nullptr`
  * indica il buco */

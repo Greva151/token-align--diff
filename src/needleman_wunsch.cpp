@@ -1,13 +1,13 @@
 #include "needleman_wunsch.h"
 
-#include <cassert>
-#include "token.h"
-#include "token_vector.h"
-#include "token_type.h"
-#include "char_utils.h"
-#include "print.h"
-#include "move.h"
 #include "action.h"
+#include "char_utils.h"
+#include "move.h"
+#include "print.h"
+#include "token.h"
+#include "token_type.h"
+#include "token_vector.h"
+#include <cassert>
 
 struct AlignmentTable {
   int **score;
@@ -26,7 +26,6 @@ static const int KEYWORD_CHANGE_SCORE = -2;
 static const int SYMBOL_CHANGE_SCORE = -3;
 static const int GAP_PENALTY = -2;
 static const int FORBIDDEN_SCORE = -8;
-
 
 static AlignmentTable *createAlignmentTable(const int rows, const int cols) {
   AlignmentTable *table = new AlignmentTable;
@@ -58,8 +57,8 @@ static void deleteAlignmentTable(AlignmentTable *const table) {
   delete table;
 }
 
-static int score(const Token *const t1, const Token *const t2, const char *const str1,
-          const char *const str2) {
+static int score(const Token *const t1, const Token *const t2,
+                 const char *const str1, const char *const str2) {
   /* se almeno una delle due è `{` o `}` posso controllarlo così perché nessun
    * altro token inizia con la graffa */
   if (isBrace(str1[t1->start]) || isBrace(str2[t2->start]))
@@ -117,7 +116,7 @@ static void reverseActions(Action *const actions, const int length) {
 }
 
 static void fillAction(Action *const actions, const int length, const Move move,
-                Token *const token1, Token *const token2) {
+                       Token *const token1, Token *const token2) {
   actions[length].move = move;
   actions[length].token1 = token1;
   actions[length].token2 = token2;
@@ -125,8 +124,8 @@ static void fillAction(Action *const actions, const int length, const Move move,
 
 /* restituisce le azioni in ordine, chi chiama deve fare la `delete[]` */
 static Action *backtrack(const AlignmentTable *const table,
-                  const TokenVector *const vector1,
-                  const TokenVector *const vector2, int &length) {
+                         const TokenVector *const vector1,
+                         const TokenVector *const vector2, int &length) {
   int i = table->rows - 1;
   int j = table->cols - 1;
   length = 0;
@@ -176,9 +175,10 @@ static Action *backtrack(const AlignmentTable *const table,
   return actions;
 }
 
-static void fillTable(AlignmentTable *const table, const TokenVector *const vector1,
-               const TokenVector *const vector2, const char *const str1,
-               const char *const str2) {
+static void fillTable(AlignmentTable *const table,
+                      const TokenVector *const vector1,
+                      const TokenVector *const vector2, const char *const str1,
+                      const char *const str2) {
   /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si
    * cambia solo con > stretto)*/
   for (int i = 1; i < table->rows; ++i) {

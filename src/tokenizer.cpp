@@ -8,7 +8,7 @@
 #include <cassert>
 #include <iostream>
 
-/* raggruppare lo stato dell'automa in una struct */
+/* tutto lo stato dell'automa in un'unica struct */
 struct Lexer {
   const char *str;
   int pos;
@@ -39,7 +39,6 @@ static void openToken(Lexer *const lexer, const TokenType type) {
 }
 
 static void stateStart(Lexer &lexer, const char character) {
-
   /* è finito il file */
   if (isEOF(character)) {
     lexer.state = State::End;
@@ -140,9 +139,6 @@ static void stateNumber(Lexer &lexer, const char character) {
     closeToken(&lexer);
 }
 
-/* i commenti non li prendo in considerazione, quindi devo
- * semplicemente avanzare ed essendo che creo il nuovo token
- * nello state == State::Start devo eliminarlo qui. */
 static void stateNumberExponent(Lexer &lexer, const char character) {
   if (isSign(character)) {
     lexer.state = State::Number;
@@ -156,6 +152,9 @@ static void stateNumberExponent(Lexer &lexer, const char character) {
     closeToken(&lexer);
 }
 
+/* i commenti non li prendo in considerazione, quindi devo
+ * semplicemente avanzare ed essendo che creo il nuovo token
+ * nello state == State::Start devo eliminarlo qui. */
 static void stateSlash(Lexer &lexer, const char character) {
   /* sono al secondo Slash quindi è un commento su una riga */
   if (isSlash(character)) {
@@ -186,6 +185,21 @@ static void stateLineComment(Lexer &lexer, const char character) {
 }
 
 static void stateBlockComment(Lexer &lexer, const char character) {
+  if (isEOF(character)) {
+    std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
+              << lexer.row << std::endl;
+    lexer.state = State::End;
+  } else if (isAsterisk(character)) {
+    lexer.state = State::BlockCommentStar;
+    ++lexer.pos;
+  } else if (isNewLine(character)) {
+    ++lexer.row;
+    ++lexer.pos;
+  } else
+    ++lexer.pos;
+}
+
+static void stateBlockCommentStar(Lexer &lexer, const char character) {
   if (isSlash(character)) {
     ++lexer.pos;
     lexer.state = State::Start;
@@ -205,21 +219,6 @@ static void stateBlockComment(Lexer &lexer, const char character) {
     ++lexer.pos;
     lexer.state = State::BlockComment;
   }
-}
-
-static void stateBlockCommentStar(Lexer &lexer, const char character) {
-  if (isEOF(character)) {
-    std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-              << lexer.row << std::endl;
-    lexer.state = State::End;
-  } else if (isAsterisk(character)) {
-    lexer.state = State::BlockCommentStar;
-    ++lexer.pos;
-  } else if (isNewLine(character)) {
-    ++lexer.row;
-    ++lexer.pos;
-  } else
-    ++lexer.pos;
 }
 
 static void stateString(Lexer &lexer, const char character) {
@@ -284,7 +283,7 @@ static void stateChar(Lexer &lexer, const char character) {
 
 static void stateCharEscape(Lexer &lexer, const char character) {
   if (isEOF(character)) {
-    std::cerr << "Errore: il file ha aperto un carette ma non l'ha chiuso! "
+    std::cerr << "Errore: il file ha aperto un carattere ma non l'ha chiuso! "
                  "Guarda riga: "
               << lexer.current->row << std::endl;
     delete lexer.current;
@@ -345,14 +344,12 @@ TokenVector *tokenizer(const char *const str) {
       nullptr,
       createTokenVector()};
 
-  bool isReading = true;
-
-  while (isReading) {
+  while (lexer.state != State::End) {
     const char character = str[lexer.pos];
 
     switch (lexer.state) {
     case State::End:
-      isReading = false;
+      assert(false && "Errore: sono entrato nello stato `State::End`");
       break;
     case State::Start:
       stateStart(lexer, character);

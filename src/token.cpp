@@ -1,5 +1,5 @@
-#include "token.h"
 #include "char_utils.h"
+#include "token.h"
 
 static const char *const KEYWORDS[] = {
     "alignas",       "alignof",     "and",
