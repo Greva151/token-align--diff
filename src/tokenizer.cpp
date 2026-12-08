@@ -1,12 +1,12 @@
 #include "tokenizer.h"
 
-#include <cassert>
-#include <iostream>
-#include "state.h"
 #include "char_utils.h"
+#include "state.h"
 #include "token.h"
 #include "token_type.h"
 #include "token_vector.h"
+#include <cassert>
+#include <iostream>
 
 /* raggruppare lo stato dell'automa in una struct */
 struct Lexer {
@@ -29,12 +29,275 @@ static void closeToken(Lexer *const lexer) {
 /* crea il token e gli assegna il proprio tipo */
 static void openToken(Lexer *const lexer, const TokenType type) {
   if (lexer->current != nullptr)
-    assert(lexer->current == nullptr && "Errore: il token precedente non è ancora stato chiuso");
+    assert(lexer->current == nullptr &&
+           "Errore: il token precedente non è ancora stato chiuso");
 
   lexer->current = new Token;
   lexer->current->start = lexer->pos;
   lexer->current->row = lexer->row;
   lexer->current->type = type;
+}
+
+static void stateStart(Lexer &lexer, const char character) {
+
+  /* è finito il file */
+  if (isEOF(character)) {
+    lexer.state = State::End;
+  }
+  /* spazio tab o windows return */
+  else if (isWhiteSpace(character)) {
+    ++lexer.pos;
+  }
+  /* nuova linea */
+  else if (isNewLine(character)) {
+    ++lexer.pos;
+    ++lexer.row;
+  }
+  /* inizia per una lettera o un trattino basso */
+  else if (isAlpha(character) || isUnderscore(character)) {
+    openToken(&lexer, TokenType::Identifier);
+    ++lexer.pos;
+    lexer.state = State::Identifier;
+  }
+  /* è un numero */
+  else if (isDigit(character)) {
+    openToken(&lexer, TokenType::Number);
+    ++lexer.pos;
+    lexer.state = State::Number;
+  }
+  /* è uno Slash */
+  else if (isSlash(character)) {
+    openToken(&lexer, TokenType::Operator);
+    ++lexer.pos;
+    lexer.state = State::Slash;
+  }
+  /* è una stringa "abc" */
+  else if (isDoubleQuotationMark(character)) {
+    openToken(&lexer, TokenType::String);
+    ++lexer.pos;
+    lexer.state = State::String;
+  } else if (isQuotationMark(character)) {
+    openToken(&lexer, TokenType::Char);
+    ++lexer.pos;
+    lexer.state = State::Char;
+  }
+  /* caso del numero che inizia con `.5` */
+  else if (isDot(character) && isDigit(lexer.str[lexer.pos + 1])) {
+    openToken(&lexer, TokenType::Number);
+    ++lexer.pos;
+    lexer.state = State::Number;
+  }
+  /* ultimo caso Operator o Punctuation */
+  else {
+    openToken(&lexer, TokenType::Operator);
+
+    /* se il token è un operatore ritorna la sua lunghezza altrimenti 0 */
+    int operatorLength = operatorLengthAt(lexer.str, lexer.pos);
+    if (operatorLength > 0)
+      lexer.pos += operatorLength;
+    else if (isPunctuation(character)) {
+      lexer.current->type = TokenType::Punctuation;
+      ++lexer.pos;
+    }
+    /* carattere non previsto lo tratto come punteggiatura */
+    else {
+      lexer.current->type = TokenType::Punctuation;
+      ++lexer.pos;
+    }
+
+    closeToken(&lexer);
+  }
+}
+
+static void stateIdentifier(Lexer &lexer, const char character) {
+  if (isIdentifierChar(character))
+    ++lexer.pos;
+  else {
+    if (isKeyword(lexer.str, lexer.current->start,
+                  lexer.pos - lexer.current->start))
+      lexer.current->type = TokenType::Keyword;
+    closeToken(&lexer);
+  }
+}
+
+/* NUMERI: seguo la regola pp-number dello standard C++, è più larga dei
+ * numeri veri: un numero continua con cifre, lettere, `_`, `.` e `'`.
+ * Il segno `+`/`-` fa parte del numero solo subito dopo una lettera di
+ * esponente: per questo serve lo stato `NumberExponent`, che ricorda di
+ * aver appena letto `e`/`E`/`p`/`P`.
+ * `isExponentLetter` va controllato PRIMA di `isNumberChar`: le lettere di
+ * esponente sono anche lettere normali, quindi `isNumberChar` le
+ * accetterebbe e non entrerei mai in `NumberExponent`.
+ * Non controllo che il numero sia valido: il codice in input compila già, a
+ * me basta tagliarlo nel punto giusto. */
+static void stateNumber(Lexer &lexer, const char character) {
+  if (isExponentLetter(character)) {
+    lexer.state = State::NumberExponent;
+    ++lexer.pos;
+  } else if (isNumberChar(character))
+    ++lexer.pos;
+  else
+    closeToken(&lexer);
+}
+
+/* i commenti non li prendo in considerazione, quindi devo
+ * semplicemente avanzare ed essendo che creo il nuovo token
+ * nello state == State::Start devo eliminarlo qui. */
+static void stateNumberExponent(Lexer &lexer, const char character) {
+  if (isSign(character)) {
+    lexer.state = State::Number;
+    ++lexer.pos;
+  } else if (isExponentLetter(character))
+    ++lexer.pos;
+  else if (isNumberChar(character)) {
+    lexer.state = State::Number;
+    ++lexer.pos;
+  } else
+    closeToken(&lexer);
+}
+
+static void stateSlash(Lexer &lexer, const char character) {
+  /* sono al secondo Slash quindi è un commento su una riga */
+  if (isSlash(character)) {
+    delete lexer.current;
+    lexer.current = nullptr;
+    lexer.state = State::LineComment;
+    ++lexer.pos;
+  }
+  /* sto aprendo un commento su più righe */
+  else if (isAsterisk(character)) {
+    delete lexer.current;
+    lexer.current = nullptr;
+    lexer.state = State::BlockComment;
+    ++lexer.pos;
+  } else if (isEqualsSign(character)) {
+    lexer.current->type = TokenType::Operator;
+    ++lexer.pos;
+    closeToken(&lexer);
+  } else
+    closeToken(&lexer);
+}
+
+static void stateLineComment(Lexer &lexer, const char character) {
+  if (isEOF(character) || isNewLine(character))
+    lexer.state = State::Start;
+  else
+    ++lexer.pos;
+}
+
+static void stateBlockComment(Lexer &lexer, const char character) {
+  if (isSlash(character)) {
+    ++lexer.pos;
+    lexer.state = State::Start;
+  } else if (isAsterisk(character)) {
+    ++lexer.pos;
+  } else if (isEOF(character)) {
+    std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
+              << lexer.row << std::endl;
+    lexer.state = State::End;
+  } else if (isNewLine(character)) {
+    ++lexer.pos;
+    ++lexer.row;
+    /* torno a `BlockComment` perché il blocco non finisce a questa riga */
+    lexer.state = State::BlockComment;
+  } else {
+    /* qualsiasi altro carattere mi fa tornare nello stato `BlockComment` */
+    ++lexer.pos;
+    lexer.state = State::BlockComment;
+  }
+}
+
+static void stateBlockCommentStar(Lexer &lexer, const char character) {
+  if (isEOF(character)) {
+    std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
+              << lexer.row << std::endl;
+    lexer.state = State::End;
+  } else if (isAsterisk(character)) {
+    lexer.state = State::BlockCommentStar;
+    ++lexer.pos;
+  } else if (isNewLine(character)) {
+    ++lexer.row;
+    ++lexer.pos;
+  } else
+    ++lexer.pos;
+}
+
+static void stateString(Lexer &lexer, const char character) {
+  if (isDoubleQuotationMark(character)) {
+    ++lexer.pos;
+    closeToken(&lexer);
+  } else if (isBackslash(character)) {
+    ++lexer.pos;
+    lexer.state = State::StringEscape;
+  } else if (isEOF(character)) {
+    std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
+                 "chiusa! Guarda riga: "
+              << lexer.current->row << std::endl;
+    delete lexer.current;
+    lexer.current = nullptr;
+    lexer.state = State::End;
+  } else if (isNewLine(character)) {
+    ++lexer.row;
+    ++lexer.pos;
+  } else
+    ++lexer.pos;
+}
+
+static void stateStringEscape(Lexer &lexer, const char character) {
+  if (isEOF(character)) {
+    std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
+                 "chiusa! Guarda riga: "
+              << lexer.current->row << std::endl;
+    delete lexer.current;
+    lexer.current = nullptr;
+    lexer.state = State::End;
+  } else if (isNewLine(character)) {
+    ++lexer.row;
+    ++lexer.pos;
+    lexer.state = State::String;
+  } else {
+    lexer.state = State::String;
+    ++lexer.pos;
+  }
+}
+
+static void stateChar(Lexer &lexer, const char character) {
+  if (isQuotationMark(character)) {
+    ++lexer.pos;
+    closeToken(&lexer);
+  } else if (isBackslash(character)) {
+    ++lexer.pos;
+    lexer.state = State::CharEscape;
+  } else if (isEOF(character)) {
+    std::cerr << "Errore: il file ha aperto un carattere ma non l'ha "
+                 "chiuso! Guarda riga: "
+              << lexer.current->row << std::endl;
+    delete lexer.current;
+    lexer.current = nullptr;
+    lexer.state = State::End;
+  } else if (isNewLine(character)) {
+    ++lexer.row;
+    ++lexer.pos;
+  } else
+    ++lexer.pos;
+}
+
+static void stateCharEscape(Lexer &lexer, const char character) {
+  if (isEOF(character)) {
+    std::cerr << "Errore: il file ha aperto un carette ma non l'ha chiuso! "
+                 "Guarda riga: "
+              << lexer.current->row << std::endl;
+    delete lexer.current;
+    lexer.current = nullptr;
+    lexer.state = State::End;
+  } else if (isNewLine(character)) {
+    ++lexer.row;
+    ++lexer.pos;
+    lexer.state = State::Char;
+  } else {
+    lexer.state = State::Char;
+    ++lexer.pos;
+  }
 }
 
 /* TOKENIZER: Trasforma il testo del file in una sequenza di token.
@@ -74,14 +337,13 @@ static void openToken(Lexer *const lexer, const TokenType type) {
  * la funzione deve poi liberare il vettore con `deleteTokenVector` */
 TokenVector *tokenizer(const char *const str) {
   Lexer lexer = {
-    str,
-    0, /* `pos` mi indica dove sono arrivato a leggere la stringa */
-    1, /* `row` mi indica la riga, inizio a contare da 1 perché la maggior
-        * parte degli editor di testo non iniziano a contare da 0 */
-    State::Start,
-    nullptr,
-    createTokenVector()
-  };
+      str,
+      0, /* `pos` mi indica dove sono arrivato a leggere la stringa */
+      1, /* `row` mi indica la riga, inizio a contare da 1 perché la maggior
+          * parte degli editor di testo non iniziano a contare da 0 */
+      State::Start,
+      nullptr,
+      createTokenVector()};
 
   bool isReading = true;
 
@@ -89,256 +351,44 @@ TokenVector *tokenizer(const char *const str) {
     const char character = str[lexer.pos];
 
     switch (lexer.state) {
+    case State::End:
+      isReading = false;
+      break;
     case State::Start:
-      /* è finito il file */
-      if (isEOF(character)) {
-        isReading = false;
-      }
-      /* spazio tab o windows return */
-      else if (isWhiteSpace(character)) {
-        ++lexer.pos;
-      }
-      /* nuova linea */
-      else if (isNewLine(character)) {
-        ++lexer.pos;
-        ++lexer.row;
-      }
-      /* inizia per una lettera o un trattino basso */
-      else if (isAlpha(character) || isUnderscore(character)) {
-        openToken(&lexer, TokenType::Identifier);
-        ++lexer.pos;
-        lexer.state = State::Identifier;
-      }
-      /* è un numero */
-      else if (isDigit(character)) {
-        openToken(&lexer, TokenType::Number);
-        ++lexer.pos;
-        lexer.state = State::Number;
-      }
-      /* è uno Slash */
-      else if (isSlash(character)) {
-        openToken(&lexer, TokenType::Operator);
-        ++lexer.pos;
-        lexer.state = State::Slash;
-      }
-      /* è una stringa "abc" */
-      else if (isDoubleQuotationMark(character)) {
-        openToken(&lexer, TokenType::String);
-        ++lexer.pos;
-        lexer.state = State::String;
-      } else if (isQuotationMark(character)) {
-        openToken(&lexer, TokenType::Char);
-        ++lexer.pos;
-        lexer.state = State::Char;
-      }
-      /* caso del numero che inizia con `.5` */
-      else if (isDot(character) && isDigit(str[lexer.pos + 1])) {
-        openToken(&lexer, TokenType::Number);
-        ++lexer.pos;
-        lexer.state = State::Number;
-      }
-      /* ultimo caso Operator o Punctuation */
-      else {
-        openToken(&lexer, TokenType::Operator);
-
-        /* se il token è un operatore ritorna la sua lunghezza altrimenti 0 */
-        int operatorLength = operatorLengthAt(lexer.str, lexer.pos);
-        if (operatorLength > 0)
-          lexer.pos += operatorLength;
-        else if (isPunctuation(character)) {
-          lexer.current->type = TokenType::Punctuation;
-          ++lexer.pos;
-        }
-        /* carattere non previsto lo tratto come punteggiatura */
-        else {
-          lexer.current->type = TokenType::Punctuation;
-          ++lexer.pos;
-        }
-
-        closeToken(&lexer);
-      }
+      stateStart(lexer, character);
       break;
     case State::Identifier:
-      if (isIdentifierChar(character))
-        ++lexer.pos;
-      else {
-        if (isKeyword(str, lexer.current->start, lexer.pos - lexer.current->start))
-          lexer.current->type = TokenType::Keyword;
-        closeToken(&lexer);
-      }
+      stateIdentifier(lexer, character);
       break;
-    /* NUMERI: seguo la regola pp-number dello standard C++, è più larga dei
-     * numeri veri: un numero continua con cifre, lettere, `_`, `.` e `'`.
-     * Il segno `+`/`-` fa parte del numero solo subito dopo una lettera di
-     * esponente: per questo serve lo stato `NumberExponent`, che ricorda di
-     * aver appena letto `e`/`E`/`p`/`P`.
-     * `isExponentLetter` va controllato PRIMA di `isNumberChar`: le lettere di
-     * esponente sono anche lettere normali, quindi `isNumberChar` le
-     * accetterebbe e non entrerei mai in `NumberExponent`.
-     * Non controllo che il numero sia valido: il codice in input compila già, a
-     * me basta tagliarlo nel punto giusto. */
     case State::Number:
-      if (isExponentLetter(character)) {
-        lexer.state = State::NumberExponent;
-        ++lexer.pos;
-      } else if (isNumberChar(character))
-        ++lexer.pos;
-      else
-        closeToken(&lexer);
+      stateNumber(lexer, character);
       break;
     case State::NumberExponent:
-      if (isSign(character)) {
-        lexer.state = State::Number;
-        ++lexer.pos;
-      } else if (isExponentLetter(character))
-        ++lexer.pos;
-      else if (isNumberChar(character)) {
-        lexer.state = State::Number;
-        ++lexer.pos;
-      } else
-        closeToken(&lexer);
+      stateNumberExponent(lexer, character);
       break;
     case State::Slash:
-      /* i commenti non li prendo in considerazione, quindi devo
-       * semplicemente avanzare ed essendo che creo il nuovo token
-       * nello state == State::Start devo eliminarlo qui. */
-
-      /* sono al secondo Slash quindi è un commento su una riga */
-      if (isSlash(character)) {
-        delete lexer.current;
-        lexer.current = nullptr;
-        lexer.state = State::LineComment;
-        ++lexer.pos;
-      }
-      /* sto aprendo un commento su più righe */
-      else if (isAsterisk(character)) {
-        delete lexer.current;
-        lexer.current = nullptr;
-        lexer.state = State::BlockComment;
-        ++lexer.pos;
-      } else if (isEqualsSign(character)) {
-        lexer.current->type = TokenType::Operator;
-        ++lexer.pos;
-        closeToken(&lexer);
-      } else
-        closeToken(&lexer);
+      stateSlash(lexer, character);
       break;
     case State::LineComment:
-      if (isEOF(character) || isNewLine(character))
-        lexer.state = State::Start;
-      else
-        ++lexer.pos;
+      stateLineComment(lexer, character);
       break;
     case State::BlockComment:
-      if (isEOF(character)) {
-        std::cerr
-            << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-            << lexer.row << std::endl;
-        isReading = false;
-      } else if (isAsterisk(character)) {
-        lexer.state = State::BlockCommentStar;
-        ++lexer.pos;
-      } else if (isNewLine(character)) {
-        ++lexer.row;
-        ++lexer.pos;
-      } else
-        ++lexer.pos;
+      stateBlockComment(lexer, character);
       break;
     case State::BlockCommentStar:
-      if (isSlash(character)) {
-        ++lexer.pos;
-        lexer.state = State::Start;
-      } else if (isAsterisk(character)) {
-        ++lexer.pos;
-      } else if (isEOF(character)) {
-        std::cerr
-            << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-            << lexer.row << std::endl;
-        isReading = false;
-      } else if (isNewLine(character)) {
-        ++lexer.pos;
-        ++lexer.row;
-        /* torno a `BlockComment` perché il blocco non finisce a questa riga */
-        lexer.state = State::BlockComment;
-      } else {
-        /* qualsiasi altro carattere mi fa tornare nello stato `BlockComment` */
-        ++lexer.pos;
-        lexer.state = State::BlockComment;
-      }
+      stateBlockCommentStar(lexer, character);
       break;
     case State::String:
-      if (isDoubleQuotationMark(character)) {
-        ++lexer.pos;
-        closeToken(&lexer);
-      } else if (isBackslash(character)) {
-        ++lexer.pos;
-        lexer.state = State::StringEscape;
-      } else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
-                     "chiusa! Guarda riga: "
-                  << lexer.current->row << std::endl;
-        delete lexer.current;
-        lexer.current = nullptr;
-        isReading = false;
-      } else if (isNewLine(character)) {
-        ++lexer.row;
-        ++lexer.pos;
-      } else
-        ++lexer.pos;
+      stateString(lexer, character);
       break;
     case State::StringEscape:
-      if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
-                     "chiusa! Guarda riga: "
-                  << lexer.current->row << std::endl;
-        delete lexer.current;
-        lexer.current = nullptr;
-        isReading = false;
-      } else if (isNewLine(character)) {
-        ++lexer.row;
-        ++lexer.pos;
-        lexer.state = State::String;
-      } else {
-        lexer.state = State::String;
-        ++lexer.pos;
-      }
+      stateStringEscape(lexer, character);
       break;
     case State::Char:
-      if (isQuotationMark(character)) {
-        ++lexer.pos;
-        closeToken(&lexer);
-      } else if (isBackslash(character)) {
-        ++lexer.pos;
-        lexer.state = State::CharEscape;
-      } else if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto un carattere ma non l'ha "
-                     "chiuso! Guarda riga: "
-                  << lexer.current->row << std::endl;
-        delete lexer.current;
-        lexer.current = nullptr;
-        isReading = false;
-      } else if (isNewLine(character)) {
-        ++lexer.row;
-        ++lexer.pos;
-      } else
-        ++lexer.pos;
+      stateChar(lexer, character);
       break;
     case State::CharEscape:
-      if (isEOF(character)) {
-        std::cerr << "Errore: il file ha aperto un carette ma non l'ha chiuso! "
-                     "Guarda riga: "
-                  << lexer.current->row << std::endl;
-        delete lexer.current;
-        lexer.current = nullptr;
-        isReading = false;
-      } else if (isNewLine(character)) {
-        ++lexer.row;
-        ++lexer.pos;
-        lexer.state = State::Char;
-      } else {
-        lexer.state = State::Char;
-        ++lexer.pos;
-      }
+      stateCharEscape(lexer, character);
       break;
     }
   }
