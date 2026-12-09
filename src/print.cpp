@@ -1,10 +1,10 @@
 #include "print.h"
 
 /* serve a 'setw' per la stampa delle azioni e dei token */
+#include "token.h"
+#include <cassert>
 #include <iomanip>
 #include <iostream>
-#include <cassert>
-#include "token.h"
 
 /* padding per la stampa del numero di riga del token */
 static const int ROW_WIDTH = 6;
@@ -17,7 +17,7 @@ static const char *const COLOR_RESET = "\033[0m";
 
 /* stampa il testo originale dal primo all'ultimo token, spazi compresi */
 static void printGroup(const Token *const t1, const Token *const t2,
-                const char *const str) {
+                       const char *const str) {
   int start = t1->start;
   int end = t2->start + t2->length;
   for (int i = start; i < end; ++i)
@@ -25,7 +25,7 @@ static void printGroup(const Token *const t1, const Token *const t2,
 }
 
 static void printActionPrefix(const char symbol, const Token *const token1,
-                       const Token *const token2) {
+                              const Token *const token2) {
   std::cout << symbol << " " << std::left;
 
   if (token1 != nullptr)

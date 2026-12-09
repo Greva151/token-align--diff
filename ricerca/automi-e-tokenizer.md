@@ -27,11 +27,12 @@ Appunti per il task 6: come trasformare un file sorgente in una sequenza di toke
 15. [NFA: automi non deterministici](#15-nfa-automi-non-deterministici)
 16. [Il legame con le espressioni regolari](#16-il-legame-con-le-espressioni-regolari)
 17. [Un lexer è un automa](#17-un-lexer-è-un-automa)
-18. [Il limite: gli automi non sanno contare](#18-il-limite-gli-automi-non-sanno-contare)
-19. [La gerarchia di Chomsky](#19-la-gerarchia-di-chomsky)
-20. [Un po' di storia](#20-un-po-di-storia)
-21. [Collegamento con il codice del task](#21-collegamento-con-il-codice-del-task)
-22. [Bibliografia](#22-bibliografia)
+18. [Più di un automa: il lexer è un trasduttore](#18-più-di-un-automa-il-lexer-è-un-trasduttore)
+19. [Il limite: gli automi non sanno contare](#19-il-limite-gli-automi-non-sanno-contare)
+20. [La gerarchia di Chomsky](#20-la-gerarchia-di-chomsky)
+21. [Un po' di storia](#21-un-po-di-storia)
+22. [Collegamento con il codice del task](#22-collegamento-con-il-codice-del-task)
+23. [Bibliografia](#23-bibliografia)
 
 ---
 
@@ -471,7 +472,73 @@ Un tokenizer è un automa che riconosce **l'unione** di tutti i tipi di token, c
 
 Lavora in **O(n)**: una sola passata sul file e un numero costante di operazioni per carattere.
 
-## 18. Il limite: gli automi non sanno contare
+## 18. Più di un automa: il lexer è un trasduttore
+
+### Accettare contro tradurre
+
+Un DFA, per come è definito al §12, dà **una sola risposta** alla fine della lettura: la stringa appartiene al linguaggio (stato finale accettante) oppure no. Un tokenizer invece non deve dire "sì" o "no" al file: deve **produrre qualcosa mentre legge**, cioè la sequenza dei token.
+
+Un automa che produce un output si chiama **trasduttore a stati finiti** (*finite-state transducer*). Alla definizione del DFA si aggiungono due ingredienti:
+
+| | DFA | Trasduttore |
+|---|---|---|
+| stati, alfabeto, stato iniziale | Q, Σ, q₀ | Q, Σ, q₀ |
+| transizioni | δ : Q × Σ → Q | δ : Q × Σ → Q |
+| **alfabeto di uscita** | — | **Γ** |
+| **funzione di uscita** | — | **λ** |
+| risultato | accetta / rifiuta | una stringa su Γ |
+
+### Moore e Mealy: dove nasce l'output
+
+Esistono due modi classici di definire λ:
+
+- **Macchina di Moore** (Edward Moore, 1956): λ : Q → Γ. L'output dipende **solo dallo stato** in cui si entra. Ogni stato ha "la sua" uscita.
+- **Macchina di Mealy** (George Mealy, 1955): λ : Q × Σ → Γ. L'output dipende **dallo stato e dal carattere letto**, cioè è attaccato alle **frecce**, non ai cerchi. Nei disegni si scrive `a / x` sulla freccia: "leggo `a`, emetto `x`".
+
+I due modelli hanno la stessa potenza: ogni macchina di Moore si può trasformare in una di Mealy equivalente e viceversa. Passando da Mealy a Moore, però, può servire qualche stato in più.
+
+Nella forma più generale, se una transizione può emettere **zero o più** simboli (λ : Q × Σ → Γ*), si parla di **trasduttore sequenziale**.
+
+### Il tokenizer è una macchina di Mealy
+
+Guardiamo quando il tokenizer produce un token: **mai** solo perché si trova in uno stato, ma sempre quando, **in un certo stato, legge un certo carattere**. Ad esempio:
+
+```
+Identifier ──[lettera, cifra, _] / ε──▶ Identifier          (continua, non emette niente)
+Identifier ──[qualsiasi altro]   / ⟨ID⟩──▶ Start             (chiude ed emette il token)
+```
+
+Lo stesso stato `Identifier` emette o non emette a seconda del carattere: l'output sta sulle frecce, quindi è una **macchina di Mealy**, anzi un trasduttore sequenziale, perché quasi tutte le transizioni emettono la stringa vuota ε.
+
+Tre dettagli per essere precisi:
+
+1. **Il "rileggere" il carattere.** Quando un token si chiude, il codice torna in `Start` **senza avanzare** `pos`, così il carattere viene riletto. È solo una comodità di scrittura: formalmente equivale a un'unica transizione che emette il token *e* fa subito quello che `Start` farebbe con quel carattere. Ogni carattere viene comunque letto un numero costante di volte, quindi il costo resta O(n).
+2. **Il testo del token.** L'alfabeto di uscita Γ deve essere finito, mentre i nomi delle variabili sono infiniti. Si può pensare che il trasduttore **ricopi in uscita i caratteri letti** e inserisca dei separatori con il tipo: `x=1` diventa `⟨ID⟩x⟨OP⟩=⟨NUM⟩1`. Salvare inizio e lunghezza (§4) è solo un modo efficiente di rappresentare la stessa uscita, senza copiare.
+3. **Il contatore di righe.** `row` può crescere senza limite, e un automa finito non sa contare (§19). Però **nessuna transizione dipende da `row`**: è solo un'annotazione aggiunta all'output, non fa parte degli stati. L'automa che decide dove tagliare resta finito. Lo stesso vale per `pos`.
+
+### La configurazione
+
+Per descrivere un automa "a metà lettura" non basta lo stato: serve anche sapere **dove** si è arrivati nell'input e **che cosa** si è già prodotto. Questa fotografia completa si chiama **configurazione** (o *descrizione istantanea*, in Hopcroft-Motwani-Ullman):
+
+```
+(stato corrente, posizione nell'input, output prodotto finora)
+```
+
+Un passo di calcolo è una relazione fra configurazioni, scritta `C ⊢ C'`: "dalla configurazione C, leggendo un carattere, si passa a C'". L'intera esecuzione è una catena `C₀ ⊢ C₁ ⊢ C₂ ⊢ … ⊢ C_fine`.
+
+Nel codice, la configurazione è esattamente la `struct Lexer`:
+
+| Configurazione | Campo di `Lexer` |
+|---|---|
+| stato corrente | `state` |
+| posizione nell'input | `pos` (più `str`, il nastro di input) |
+| output prodotto finora | `tokens` |
+| token in costruzione | `current` (la parte di output non ancora emessa) |
+| annotazione (non fa parte dell'automa) | `row` |
+
+E una funzione `stepStato(Lexer *lexer)` è un singolo passo `C ⊢ C'`: prende la configurazione, legge un carattere e la aggiorna.
+
+## 19. Il limite: gli automi non sanno contare
 
 Un automa a stati finiti ha memoria **finita**: non può riconoscere le **parentesi bilanciate** `((()))` con profondità qualsiasi, perché dovrebbe "contarle". Si dimostra con il **pumping lemma** per i linguaggi regolari.
 
@@ -486,7 +553,7 @@ codice ──▶ LEXER (automa a stati finiti) ──▶ token ──▶ PARSER 
 
 **Per il task**: il tokenizer è il lexer. Per il "matching strutturale dei body annidati" della consegna, per sapere quale `{` si chiude con quale `}` serve uno **stack** (come quello del codice del prof in `lezione21.cpp`).
 
-## 19. La gerarchia di Chomsky
+## 20. La gerarchia di Chomsky
 
 Noam Chomsky (1956) ha classificato i linguaggi per "potenza":
 
@@ -499,16 +566,18 @@ Noam Chomsky (1956) ha classificato i linguaggi per "potenza":
 
 Ogni livello contiene quello sotto. Il tokenizer vive al livello più semplice.
 
-## 20. Un po' di storia
+## 21. Un po' di storia
 
 - **1943**, McCulloch e Pitts: modellano i neuroni con qualcosa di molto simile agli automi finiti.
+- **1955**, Mealy: macchine a stati finiti con output sulle transizioni, per progettare circuiti sequenziali.
+- **1956**, Moore: macchine con output sugli stati, nei *Gedanken-experiments on Sequential Machines*.
 - **1956**, Kleene: equivalenza fra regex e automi.
 - **1956**, Chomsky: la gerarchia dei linguaggi.
 - **1959**, Rabin e Scott: definizione formale di DFA e NFA ed equivalenza fra i due (premio Turing 1976).
 - **1968**, Thompson: algoritmo da regex a NFA, usato negli editor Unix e poi in `grep`.
 - **1975**, `lex` (Lesk e Schmidt): genera automaticamente un lexer in C da una lista di regex. Il successore `flex` si usa ancora oggi.
 
-## 21. Collegamento con il codice del task
+## 22. Collegamento con il codice del task
 
 Con l'approccio "una funzione per tipo di token":
 - **ogni funzione è uno stato** (o un gruppo di stati): quella che legge gli identificatori è lo stato `NOME` del §11;
@@ -516,13 +585,21 @@ Con l'approccio "una funzione per tipo di token":
 - **il ciclo interno di ogni funzione** sono le frecce che tornano sullo stesso stato;
 - **uscire dalla funzione** è la transizione "altro → fine token".
 
+Con il refactoring "una funzione per stato" (vedi `TODO.md`) la corrispondenza diventa uno a uno con la definizione formale:
+- `enum class State` è l'insieme degli stati Q, `State::Start` è q₀ e `State::End` lo stato finale;
+- la `struct Lexer` è la **configurazione** (§18);
+- ogni funzione `stepStato` è la parte di δ (e di λ) che riguarda **uno** stato: le frecce che escono da quel cerchio;
+- lo `switch` del ciclo principale è la "mappa" che, dato lo stato corrente, sceglie quale funzione applicare.
+
 Per l'orale: disegnare gli automi dei token (identificatore, numero, stringa con escape, commento a blocchi) e mostrare come ognuno corrisponde a una funzione del codice.
 
-## 22. Bibliografia
+## 23. Bibliografia
 
 - A. V. Aho, M. S. Lam, R. Sethi, J. D. Ullman, *Compilers: Principles, Techniques, and Tools* ("Dragon Book"), capitolo 3 (analisi lessicale).
 - J. E. Hopcroft, R. Motwani, J. D. Ullman, *Introduction to Automata Theory, Languages, and Computation*.
 - M. Sipser, *Introduction to the Theory of Computation*, capitolo 1 (linguaggi regolari).
+- G. H. Mealy, *A Method for Synthesizing Sequential Circuits*, Bell System Technical Journal, 1955.
+- E. F. Moore, *Gedanken-experiments on Sequential Machines*, in *Automata Studies*, Princeton University Press, 1956.
 - S. C. Kleene, *Representation of events in nerve nets and finite automata*, 1956.
 - N. Chomsky, *Three models for the description of language*, IRE Transactions on Information Theory, 1956.
 - M. O. Rabin, D. Scott, *Finite automata and their decision problems*, IBM Journal of Research and Development, 1959.

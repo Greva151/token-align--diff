@@ -46,12 +46,6 @@ bool isSlash(const char character) { return character == '/'; }
 
 bool isAsterisk(const char character) { return character == '*'; }
 
-bool isPunctuation(const char character) {
-  return character == ';' || character == '[' || character == ']' ||
-         character == '(' || character == ')' || character == '{' ||
-         character == '}' || character == ',' || character == '#';
-}
-
 bool isWhiteSpace(const char character) {
   return character == ' ' || character == '\t' || character == '\r';
 }

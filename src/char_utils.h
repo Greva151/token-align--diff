@@ -13,7 +13,6 @@ bool isQuotationMark(const char character);
 bool isNumberChar(const char character);
 bool isSlash(const char character);
 bool isAsterisk(const char character);
-bool isPunctuation(const char character);
 bool isWhiteSpace(const char character);
 bool isNewLine(const char character);
 bool isEOF(const char character);

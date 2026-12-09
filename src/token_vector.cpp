@@ -1,5 +1,5 @@
-#include <cassert>
 #include "token_vector.h"
+#include <cassert>
 
 TokenVector *createTokenVector(const int capacity) {
   /* nel caso in cui venga chiamata la funzione con `capacity = 0` */

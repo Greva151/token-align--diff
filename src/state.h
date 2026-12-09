@@ -14,7 +14,8 @@ enum class State : char {
   String,           /* sono dentro `"..."` */
   StringEscape,     /* dentro una stringa, ho appena letto `\`*/
   Char,             /* sono dentro 'a' */
-  CharEscape        /* dentro un char, ho appena letto un `\` */
+  CharEscape,       /* dentro un char, ho appena letto un `\` */
+  End
 };
 
 #endif /* STATE_H */
