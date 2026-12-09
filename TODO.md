@@ -8,34 +8,6 @@ Nessuno al momento.
   (`/* x / y */`, `/** a ** b **/`, `/**/`, `/***/`, commento su più righe),
   così il bug degli stati scambiati (sistemato in `ecc6c06`) non torna.
 
-## Rifinire il refactoring del tokenizer
-
-Fatto: una funzione per stato, `struct Lexer`, stato `End`, `isWhiteSpace`.
-Restano:
-
-- [ ] **commento fuori posto**: "i commenti non li prendo in considerazione..."
-  sta sopra `stateNumberExponent` ma parla di `stateSlash`
-- [ ] **`assert` dentro un `if`** in `openToken`: l'`if` è inutile, basta
-  l'`assert`
-- [ ] **puntatore o riferimento**: `openToken`/`closeToken` prendono
-  `Lexer *const`, le funzioni di stato `Lexer &`. Usarne uno solo (nel resto
-  del progetto si passano puntatori)
-- [ ] **`isReading` ridondante**: il ciclo può essere
-  `while (lexer.state != State::End)`, con `case State::End: assert(false);`
-- [ ] **rami doppi in `stateStart`**: "punteggiatura" e "carattere non
-  previsto" fanno la stessa cosa
-- [ ] **`stateSlash` con `/=`**: `current->type = TokenType::Operator` non
-  serve, il token è già `Operator`
-- [ ] commento sopra `Lexer` da riscrivere come descrizione (ora è la frase del
-  vecchio TODO)
-- [ ] riga vuota all'inizio di `stateStart`
-- [ ] refuso "carette" in `stateCharEscape`
-- [ ] `singleCharType(character)`: restituisce il `TokenType` dei token di un
-  carattere, al posto dell'`if/else` nell'ultimo ramo di `stateStart`
-
-Prima e dopo ogni modifica rilanciare i test: l'output deve restare identico
-(`cmp` tra l'output di prima e quello di dopo).
-
 ## Struttura del progetto
 
 - [ ] **`needlemanWunsch` non deve stampare**: restituisce le azioni (con la
@@ -55,10 +27,6 @@ Prima e dopo ogni modifica rilanciare i test: l'output deve restare identico
 
 ## Commenti e documentazione
 
-- [ ] `main.cpp`: le 60 righe di teoria GATTO/GATO vanno in
-  `ricerca/needleman-wunsch.md`; in testa a `main.cpp` basta una riga su cosa
-  fa il programma
-- [ ] `print.cpp`: il commento di `<iomanip>` dice ancora "e dei token"
 - [ ] `ricerca/README.md`: il titolo è ancora "Theory notes for project 06"
 - [ ] `main.cpp`: il messaggio "mancano dei parametri" compare anche quando
   sono troppi; meglio "uso: aligndiff [-f] vecchio.cpp nuovo.cpp"
@@ -163,3 +131,18 @@ Costo:
 - **pareggi**: quando due allineamenti hanno lo stesso punteggio, la regola
   "vince la diagonale" ne sceglie uno; a volte un umano spezzerebbe il diff in
   un punto diverso
+
+## Fatto
+
+- **Refactoring del tokenizer**: una funzione per stato, `struct Lexer` passata
+  sempre per puntatore, stato `End` al posto di `isReading`, `openToken` e
+  `closeToken`, ogni token aperto subito col tipo giusto, tolta
+  `isPunctuation` (punteggiatura e caratteri non previsti finiscono nello
+  stesso ramo), commenti sistemati
+- **Bug dei commenti a blocchi**: `stateBlockComment` e `stateBlockCommentStar`
+  avevano i corpi scambiati (sistemato in `ecc6c06`)
+- **Lettura dei file** spostata in `src/file_reader.{h,cpp}` con
+  `struct SourceFile`; tutti i casi di errore (file mancante, cartella) escono
+  con 1 senza crash né leak
+- **`main.cpp`**: tolta la teoria in testa al file
+- **`print.cpp`**: sistemato il commento di `<iomanip>`
