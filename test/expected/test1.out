@@ -1,0 +1,9 @@
+~ 3     3      count ---> total
+~ 4     4      count ---> total
+~ 5     5      count ---> total
+~ 9     9      int ---> double
+~ 9     9      5 ---> 10
+~ 11    11     - ---> *
++       11     2;
++       12     sum(
++       12     , 2)

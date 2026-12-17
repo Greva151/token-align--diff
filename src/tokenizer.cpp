@@ -341,7 +341,7 @@ TokenVector *tokenizer(const char *const str) {
       createTokenVector()};
 
   while (lexer.state != State::End) {
-    const char character = str[lexer.pos];
+    const char character = lexer.str[lexer.pos];
 
     switch (lexer.state) {
     case State::End:

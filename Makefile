@@ -28,6 +28,11 @@ $(TARGET): $(OBJ)
 # include i .d se esistono (il `-` evita l'errore la prima volta)
 -include $(DEP)
 
+# compila (se serve) e lancia i test di regressione
+.PHONY: test
+test: $(TARGET)
+	./test/run_tests.sh
+
 .PHONY: clean
 clean:
 	rm -f $(OBJ) $(DEP) $(TARGET)

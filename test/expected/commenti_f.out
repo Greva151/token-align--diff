@@ -1,0 +1,8 @@
+= 1     1      int a = 1; /* x / y */ int b = 2;
+= 2     2      int c = 3; /***/ int d = 4;
+= 3     3      int e = 5;
+= 4     4      int f = 6;
+= 8     8      int g = 7;
+= 12    12     int h = 8;
+= 13    13     int i = 9; /* // qui non si apre niente */ int j = 10;
+= 14    14     int k = a / b * c;

@@ -1,0 +1,26 @@
+= 2     2      int sum(int a, int b) {
+= 3     3      int
+~ 3     3      count ---> total
+= 3     3      = 0;
+~ 4     4      count ---> total
+= 4     4      = a + b;
+= 5     5      return
+~ 5     5      count ---> total
+= 5     5      ;
+= 6     6      }
+= 8     8      int main() {
+~ 9     9      int ---> double
+= 9     9      x =
+~ 9     9      5 ---> 10
+= 9     9      ;
+= 10    10     if (x > 3) {
+= 11    11     x = x
+~ 11    11     - ---> *
++       11     2;
++       12     sum(
+= 11    12     1
++       12     , 2)
+= 11    12     ;
+= 12    13     }
+= 13    14     return 0;
+= 14    15     }
