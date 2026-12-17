@@ -6,8 +6,12 @@
 /* dimensione iniziale del TokenVector non posso metterlo
  * dentro `token_vector.cpp` come tutti gli altri elementi
  * statici perché ne ho bisogno per la definizione della funzione
- * `createTokenVector` */
-static const int INITIAL_CAPACITY = 16;
+ * `createTokenVector`
+ * il `constexpr` indica che il valore della costante deve essere
+ * calcolato a tempo di compilazione
+ * metto il `inline` perché così si crea una singola versione della costante
+ * anche se l'header viene incluso più volte, e tutti puntano a questa */
+inline constexpr int INITIAL_CAPACITY = 16;
 
 struct TokenVector {
   Token **tokens;

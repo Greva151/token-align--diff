@@ -2,7 +2,7 @@
 
 Appunti per il task 6: come scegliere i punteggi di Needleman-Wunsch quando si confrontano token di codice C++ invece di lettere.
 
-> Fa parte della cartella [`ricerca/`](README.md). L'algoritmo è spiegato in [`needleman-wunsch.md`](needleman-wunsch.md), i token in [`automi-e-tokenizer.md`](automi-e-tokenizer.md).
+> Fa parte della cartella [`research/`](README.md). L'algoritmo è spiegato in [`needleman-wunsch.md`](needleman-wunsch.md), i token in [`automi-e-tokenizer.md`](automi-e-tokenizer.md).
 
 ## Indice
 

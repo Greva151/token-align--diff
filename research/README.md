@@ -1,4 +1,4 @@
-# Theory notes for project 06
+# Theory notes
 
 Theory notes collected while developing the project (in Italian, written with the help of Claude).
 

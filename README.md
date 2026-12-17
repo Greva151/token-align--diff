@@ -135,11 +135,11 @@ Test cases in [`test/`](test):
 
 ## Theory
 
-The [`ricerca/`](ricerca) folder contains the notes written during development (in Italian):
+The [`research/`](research) folder contains the notes written during development (in Italian):
 
-- [`needleman-wunsch.md`](ricerca/needleman-wunsch.md): sequence alignment, the algorithm, its history and variants, lower bounds below O(n·m)
-- [`automi-e-tokenizer.md`](ricerca/automi-e-tokenizer.md): tokenizers and finite automata theory (DFA, NFA, regular expressions)
-- [`funzione-di-score.md`](ricerca/funzione-di-score.md): how the scoring function and the 2 × GAP threshold are chosen
+- [`needleman-wunsch.md`](research/needleman-wunsch.md): sequence alignment, the algorithm, its history and variants, lower bounds below O(n·m)
+- [`automi-e-tokenizer.md`](research/automi-e-tokenizer.md): tokenizers and finite automata theory (DFA, NFA, regular expressions)
+- [`funzione-di-score.md`](research/funzione-di-score.md): how the scoring function and the 2 × GAP threshold are chosen
 
 ## License
 

@@ -2,7 +2,7 @@
 
 Appunti per il task 6: confronto fra versioni di un codice sorgente con Needleman-Wunsch.
 
-> Fa parte della cartella [`ricerca/`](README.md). La teoria sul tokenizer è in [`automi-e-tokenizer.md`](automi-e-tokenizer.md).
+> Fa parte della cartella [`research/`](README.md). La teoria sul tokenizer è in [`automi-e-tokenizer.md`](automi-e-tokenizer.md).
 
 ## Indice
 

@@ -16,6 +16,7 @@ struct Lexer {
   State state;
   Token *current;
   TokenVector *tokens;
+  int commentStartRow;
 };
 
 /* chiude il token e riporta l'automa in State::Start */
@@ -164,6 +165,8 @@ static void stateSlash(Lexer *const lexer, const char character) {
     lexer->current = nullptr;
     lexer->state = State::BlockComment;
     ++lexer->pos;
+    /* gli assegno il valore della riga così so a che riga inizia il commento */
+    lexer->commentStartRow = lexer->row;
   } else if (isEqualsSign(character)) {
     ++lexer->pos;
     closeToken(lexer);
@@ -181,7 +184,7 @@ static void stateLineComment(Lexer *const lexer, const char character) {
 static void stateBlockComment(Lexer *const lexer, const char character) {
   if (isEOF(character)) {
     std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-              << lexer->row << std::endl;
+              << lexer->commentStartRow << std::endl;
     lexer->state = State::End;
   } else if (isAsterisk(character)) {
     lexer->state = State::BlockCommentStar;
@@ -201,7 +204,7 @@ static void stateBlockCommentStar(Lexer *const lexer, const char character) {
     ++lexer->pos;
   } else if (isEOF(character)) {
     std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-              << lexer->row << std::endl;
+              << lexer->commentStartRow << std::endl;
     lexer->state = State::End;
   } else if (isNewLine(character)) {
     ++lexer->pos;
@@ -338,7 +341,8 @@ TokenVector *tokenizer(const char *const str) {
           * parte degli editor di testo non iniziano a contare da 0 */
       State::Start,
       nullptr,
-      createTokenVector()};
+      createTokenVector(),
+      0};
 
   while (lexer.state != State::End) {
     const char character = lexer.str[lexer.pos];

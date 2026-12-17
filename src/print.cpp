@@ -41,6 +41,11 @@ static void printActionPrefix(const char symbol, const Token *const token1,
   std::cout << " " << std::right;
 }
 
+static void endColoredLine() {
+  std::cout << COLOR_RESET;
+  std::cout << std::endl;
+}
+
 void printActions(const Action *const actions, const int actionsLength,
                   const char *const str1, const char *const str2,
                   const bool showMatches) {
@@ -67,25 +72,24 @@ void printActions(const Action *const actions, const int actionsLength,
       printGroup(actions[i].token1, actions[j - 1].token1, str1);
       std::cout << " ---> ";
       printGroup(actions[i].token2, actions[j - 1].token2, str2);
-      std::cout << std::endl;
+      endColoredLine();
       break;
     case Move::Delete:
       std::cout << COLOR_RED;
       printActionPrefix('-', actions[i].token1, actions[i].token2);
       printGroup(actions[i].token1, actions[j - 1].token1, str1);
-      std::cout << std::endl;
+      endColoredLine();
       break;
     case Move::Insert:
       std::cout << COLOR_GREEN;
       printActionPrefix('+', actions[i].token1, actions[i].token2);
       printGroup(actions[i].token2, actions[j - 1].token2, str2);
-      std::cout << std::endl;
+      endColoredLine();
       break;
     case Move::None:
       assert(false);
       break;
     }
     i = j;
-    std::cout << COLOR_RESET;
   }
 }
