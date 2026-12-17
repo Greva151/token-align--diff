@@ -12,6 +12,13 @@ struct Action {
   Token *token2;
 };
 
+struct Alignment {
+  Action *actions;
+  int length;
+};
+
 bool sameGroup(const Action *const a1, const Action *const a2);
+Alignment *createAlignment();
+void deleteAlignment(Alignment *alignment);
 
 #endif /* ACTION_H */

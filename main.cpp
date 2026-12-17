@@ -1,9 +1,13 @@
+#include "src/action.h"
 #include "src/char_utils.h"
 #include "src/file_reader.h"
 #include "src/needleman_wunsch.h"
+#include "src/print.h"
 #include "src/token_vector.h"
 #include "src/tokenizer.h"
 #include <iostream>
+/* usato per `isatty` */
+#include <unistd.h>
 
 int main(int argc, char **argv) {
   /* sceglie se stampare anche le azioni di MATCH */
@@ -36,8 +40,15 @@ int main(int argc, char **argv) {
   TokenVector *vector1 = tokenizer(buffer1->data);
   TokenVector *vector2 = tokenizer(buffer2->data);
 
-  needlemanWunsch(vector1, vector2, buffer1->data, buffer2->data, showMatches);
+  Alignment *alignment =
+      needlemanWunsch(vector1, vector2, buffer1->data, buffer2->data);
 
+  const bool showColors = isatty(STDOUT_FILENO);
+
+  printActions(alignment, buffer1->data, buffer2->data, showMatches,
+               showColors);
+
+  deleteAlignment(alignment);
   deleteTokenVector(vector1);
   deleteTokenVector(vector2);
   deleteSourceFile(buffer1);

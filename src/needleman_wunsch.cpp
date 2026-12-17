@@ -3,7 +3,6 @@
 #include "action.h"
 #include "char_utils.h"
 #include "move.h"
-#include "print.h"
 #include "token.h"
 #include "token_type.h"
 #include "token_vector.h"
@@ -210,9 +209,9 @@ static void fillTable(AlignmentTable *const table,
   }
 }
 
-void needlemanWunsch(const TokenVector *const vector1,
-                     const TokenVector *const vector2, const char *const str1,
-                     const char *const str2, const bool showMatches) {
+Alignment *needlemanWunsch(const TokenVector *const vector1,
+                           const TokenVector *const vector2,
+                           const char *const str1, const char *const str2) {
   const int size1 = vector1->count;
   const int size2 = vector2->count;
 
@@ -222,12 +221,9 @@ void needlemanWunsch(const TokenVector *const vector1,
 
   fillTable(table, vector1, vector2, str1, str2);
 
-  int actionsLength = 0;
-  const Action *const actions =
-      backtrack(table, vector1, vector2, actionsLength);
+  Alignment *alignment = createAlignment();
+  alignment->actions = backtrack(table, vector1, vector2, alignment->length);
 
-  printActions(actions, actionsLength, str1, str2, showMatches);
-
-  delete[] actions;
   deleteAlignmentTable(table);
+  return alignment;
 }
