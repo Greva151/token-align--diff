@@ -42,7 +42,7 @@
   `make test-debug` lancia i test di regressione su quella versione
 - [ ] **modulo `score`** separato da `needleman_wunsch`, per sperimentare
   punteggi diversi senza toccare l'algoritmo
-- [ ] **colori solo sul terminale**: stampare i codici ANSI solo se
+- [x] **colori solo sul terminale**: stampare i codici ANSI solo se
   `isatty(STDOUT_FILENO)` (da `<unistd.h>`) è vero; con
   `./aligndiff a b > diff.txt` nel file non devono finire codici colore, come
   fanno `git diff` e `ls`
