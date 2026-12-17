@@ -184,7 +184,7 @@ static void stateLineComment(Lexer *const lexer, const char character) {
 static void stateBlockComment(Lexer *const lexer, const char character) {
   if (isEOF(character)) {
     std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-              << lexer->commentStartRow << std::endl;
+              << lexer->commentStartRow << '\n';
     lexer->state = State::End;
   } else if (isAsterisk(character)) {
     lexer->state = State::BlockCommentStar;
@@ -204,7 +204,7 @@ static void stateBlockCommentStar(Lexer *const lexer, const char character) {
     ++lexer->pos;
   } else if (isEOF(character)) {
     std::cerr << "Errore: il file ha un Block Comment non chiuso! Guarda riga: "
-              << lexer->commentStartRow << std::endl;
+              << lexer->commentStartRow << '\n';
     lexer->state = State::End;
   } else if (isNewLine(character)) {
     ++lexer->pos;
@@ -228,7 +228,7 @@ static void stateString(Lexer *const lexer, const char character) {
   } else if (isEOF(character)) {
     std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
                  "chiusa! Guarda riga: "
-              << lexer->current->row << std::endl;
+              << lexer->current->row << '\n';
     delete lexer->current;
     lexer->current = nullptr;
     lexer->state = State::End;
@@ -243,7 +243,7 @@ static void stateStringEscape(Lexer *const lexer, const char character) {
   if (isEOF(character)) {
     std::cerr << "Errore: il file ha aperto una stringa ma non l'ha "
                  "chiusa! Guarda riga: "
-              << lexer->current->row << std::endl;
+              << lexer->current->row << '\n';
     delete lexer->current;
     lexer->current = nullptr;
     lexer->state = State::End;
@@ -267,7 +267,7 @@ static void stateChar(Lexer *const lexer, const char character) {
   } else if (isEOF(character)) {
     std::cerr << "Errore: il file ha aperto un carattere ma non l'ha "
                  "chiuso! Guarda riga: "
-              << lexer->current->row << std::endl;
+              << lexer->current->row << '\n';
     delete lexer->current;
     lexer->current = nullptr;
     lexer->state = State::End;
@@ -282,7 +282,7 @@ static void stateCharEscape(Lexer *const lexer, const char character) {
   if (isEOF(character)) {
     std::cerr << "Errore: il file ha aperto un carattere ma non l'ha chiuso! "
                  "Guarda riga: "
-              << lexer->current->row << std::endl;
+              << lexer->current->row << '\n';
     delete lexer->current;
     lexer->current = nullptr;
     lexer->state = State::End;

@@ -43,7 +43,7 @@ static void printActionPrefix(const char symbol, const Token *const token1,
 
 static void endColoredLine() {
   std::cout << COLOR_RESET;
-  std::cout << std::endl;
+  std::cout << '\n';
 }
 
 void printActions(const Action *const actions, const int actionsLength,
@@ -64,7 +64,7 @@ void printActions(const Action *const actions, const int actionsLength,
         break;
       printActionPrefix('=', actions[i].token1, actions[i].token2);
       printGroup(actions[i].token1, actions[j - 1].token1, str1);
-      std::cout << std::endl;
+      std::cout << '\n';
       break;
     case Move::Substitute:
       std::cout << COLOR_YELLOW;

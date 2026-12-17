@@ -6,3 +6,6 @@
 
 # Eseguibile (la / iniziale indica solo quello nella cartella principale)
 /aligndiff
+
+# Eseguibile con i sanitizer (make debug)
+/aligndiff_debug

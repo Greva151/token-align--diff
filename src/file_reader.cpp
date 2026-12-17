@@ -38,7 +38,7 @@ SourceFile *openAndReadFile(const char *const name) {
   std::ifstream file(name, std::ios::binary);
 
   if (!file.is_open()) {
-    std::cerr << "Errore: apertura file '" << name << "'" << std::endl;
+    std::cerr << "Errore: apertura file '" << name << "'" << '\n';
     deleteSourceFile(buffer);
     return nullptr;
   }
@@ -55,8 +55,7 @@ SourceFile *openAndReadFile(const char *const name) {
   if (file.read(buffer->data, buffer->length))
     buffer->data[buffer->length] = '\0';
   else {
-    std::cerr << "Errore: lettura del file '" << buffer->name << "'"
-              << std::endl;
+    std::cerr << "Errore: lettura del file '" << buffer->name << "'" << '\n';
     deleteSourceFile(buffer);
     return nullptr;
   }

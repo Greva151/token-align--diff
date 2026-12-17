@@ -32,19 +32,25 @@
   collegamento interno). Toglierlo o usarlo ovunque, ma in modo coerente
   → tenuto ovunque nei `.cpp` (rende esplicito che è privato del file);
   nell'header `INITIAL_CAPACITY` è diventato `inline constexpr`
-- [ ] **`.clang-format`** nel repository e un passaggio su tutti i file (le
+- [x] **`.clang-format`** nel repository e un passaggio su tutti i file (le
   firme con `static` hanno le righe di continuazione disallineate)
-- [ ] **`make debug`**: target che compila con
+  → `.clang-format` basato su LLVM (2 spazi, 80 colonne) e passaggio con
+  `clang-format -i` su tutti i file
+- [x] **`make debug`**: target che compila con
   `clang++ -g -fsanitize=address,undefined` in un eseguibile separato
+  → `make debug` crea `aligndiff_debug` con `clang++` e i sanitizer;
+  `make test-debug` lancia i test di regressione su quella versione
 - [ ] **modulo `score`** separato da `needleman_wunsch`, per sperimentare
   punteggi diversi senza toccare l'algoritmo
 - [ ] **colori solo sul terminale**: stampare i codici ANSI solo se
   `isatty(STDOUT_FILENO)` (da `<unistd.h>`) è vero; con
   `./aligndiff a b > diff.txt` nel file non devono finire codici colore, come
   fanno `git diff` e `ls`
-- [ ] **`'\n'` invece di `std::endl`** nelle stampe su `std::cout`:
+- [x] **`'\n'` invece di `std::endl`** nelle stampe su `std::cout`:
   `std::endl` svuota il buffer a ogni riga (una chiamata al sistema operativo
   per riga), `'\n'` no. `std::endl` solo dove serve che il testo esca subito
+  → sostituiti tutti gli `std::endl` (anche su `std::cerr`, che non ha buffer,
+  per coerenza); output identico, `make test` passa
 
 ## Commenti e documentazione
 

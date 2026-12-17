@@ -18,9 +18,8 @@ int main(int argc, char **argv) {
 
   if (argc - pos != 2) {
     std::cerr << "Errore: parametri mal formati '" << argv[0]
-              << " [-f] vecchio.cpp nuovo.cpp'" << std::endl
-              << "usare l'opzione `-f` per avere la stampa completa!"
-              << std::endl;
+              << " [-f] vecchio.cpp nuovo.cpp'" << '\n'
+              << "usare l'opzione `-f` per avere la stampa completa!" << '\n';
     return 1;
   }
 
