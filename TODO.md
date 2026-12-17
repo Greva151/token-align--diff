@@ -20,7 +20,7 @@
 
 ## Struttura del progetto
 
-- [ ] **`needlemanWunsch` non deve stampare**: restituisce le azioni (con la
+- [x] **`needlemanWunsch` non deve stampare**: restituisce le azioni (con la
   lunghezza per riferimento) e la stampa la fa `main`. Così l'algoritmo non
   dipende da `print.h` e non riceve `showMatches`
 - [x] **`COLOR_RESET` solo dopo le righe colorate**: ora viene stampato anche
