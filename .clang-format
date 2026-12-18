@@ -1,0 +1,16 @@
+# Stile di formattazione del progetto, letto da clang-format (e quindi da
+# Helix, VS Code, clangd...) per ogni file dentro questa cartella.
+#
+#   clang-format -i main.cpp src/*.cpp src/*.h   formatta tutti i file
+#   clang-format --dry-run main.cpp              mostra cosa cambierebbe
+
+# punto di partenza: lo stile del progetto LLVM
+BasedOnStyle: LLVM
+
+# le scelte principali, scritte per esteso anche se sono già quelle di LLVM,
+# così chi legge sa che stile aspettarsi senza conoscere LLVM
+IndentWidth: 2        # rientro di 2 spazi
+UseTab: Never         # solo spazi, mai tab
+ColumnLimit: 80       # righe lunghe al massimo 80 caratteri
+PointerAlignment: Right   # `Token *token`, l'asterisco attaccato al nome
+SortIncludes: CaseSensitive  # #include in ordine alfabetico dentro ogni gruppo

@@ -2,7 +2,7 @@
 
 Appunti per il task 6: come trasformare un file sorgente in una sequenza di token, e la teoria che c'è dietro.
 
-> Fa parte della cartella [`ricerca/`](README.md). La parte su Needleman-Wunsch è in [`needleman-wunsch.md`](needleman-wunsch.md).
+> Fa parte della cartella [`research/`](README.md). La parte su Needleman-Wunsch è in [`needleman-wunsch.md`](needleman-wunsch.md).
 
 ## Indice
 
@@ -537,6 +537,21 @@ Nel codice, la configurazione è esattamente la `struct Lexer`:
 | annotazione (non fa parte dell'automa) | `row` |
 
 E una funzione `stepStato(Lexer *lexer)` è un singolo passo `C ⊢ C'`: prende la configurazione, legge un carattere e la aggiorna.
+
+### Un'altra annotazione: dove è iniziato un commento
+
+Un commento a blocchi non chiuso va segnalato con la riga in cui si **apre**, ma quando l'automa arriva a `\0` l'unica riga che conosce è `row`, che nel frattempo è arrivata a fine file. Stringhe e char non hanno il problema, perché il token aperto (`current`) si ricorda la sua riga; un commento invece non è un token, e in `stateSlash` il token provvisorio viene cancellato appena si riconosce `/*`.
+
+Serve quindi un'altra **annotazione** nella configurazione: un campo scritto nella transizione `Slash → BlockComment` e letto solo nei messaggi d'errore. Come `row`, nessuna transizione dipende da lui, quindi l'automa resta finito.
+
+Due modi di farlo:
+
+| | Campo | Dove si imposta | Chi lo usa |
+|---|---|---|---|
+| **scelto** | `commentStartRow` | solo all'apertura di `/*` | gli errori dei commenti; stringhe e char continuano a usare `current->row` |
+| alternativa | `startRow` | all'ingresso in **qualunque** costrutto (in `openToken` e all'apertura di `/*`) | **tutti** gli errori "non chiuso", con una regola sola |
+
+L'alternativa è più uniforme (una sola domanda, "dove è iniziato quello che sto leggendo?", con una sola risposta), ma per i token ripete un'informazione che `current->row` ha già: due campi con lo stesso valore rischiano di smettere di coincidere se un giorno se ne aggiorna uno solo. Visto che il problema riguarda solo i commenti, si è scelto il campo specifico.
 
 ## 19. Il limite: gli automi non sanno contare
 

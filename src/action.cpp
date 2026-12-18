@@ -15,3 +15,15 @@ bool sameGroup(const Action *const a1, const Action *const a2) {
 
   return oldEqual && newEqual;
 }
+
+Alignment *createAlignment() {
+  Alignment *alignment = new Alignment;
+  alignment->length = 0;
+  alignment->actions = nullptr;
+  return alignment;
+}
+
+void deleteAlignment(Alignment *alignment) {
+  delete[] alignment->actions;
+  delete alignment;
+}

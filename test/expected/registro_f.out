@@ -1,0 +1,346 @@
+= 2     2      #include <iostream>
+= 3     3      #include <cstring>
+= 5     5      const int MAX_STUDENTS =
+~ 5     5      50 ---> 100
+= 5     5      ;
+= 6     6      const int MAX_GRADES = 10;
+= 7     7      const int NAME_LENGTH = 32;
+= 8     8      const int PASS_GRADE = 18;
+= 10    10     struct Student {
+= 11    11     char name[NAME_LENGTH];
+= 12    12     int id;
+= 13    13     int grades[MAX_GRADES];
+= 14    14     int gradeCount;
+= 15    15     };
+= 17    17     struct Registry {
+= 18    18     Student *students;
+= 19    19     int count;
+= 20    20     int capacity;
+= 21    21     };
+= 24    24     Registry *createRegistry(int capacity) {
+= 25    25     Registry *registry = new Registry;
+= 26    26     registry->students = new Student[capacity];
+= 27    27     registry->count = 0;
+= 28    28     registry->capacity = capacity;
+= 29    29     return registry;
+= 30    30     }
+= 32    32     void deleteRegistry(Registry *registry) {
+= 33    33     delete[] registry->students;
+= 34    34     delete registry;
+= 35    35     }
+= 38    38     void copyName(char *dest, const char *src) {
+= 39    39     int i = 0;
+= 40    40     while (src[i] != '\0' && i < NAME_LENGTH - 1) {
+= 41    41     dest[i] = src[i];
+= 42    42     i++;
+= 43    43     }
+= 44    44     dest[i] = '\0'
++       44     ;
++       45     }
++       47     Student *findStudent(Registry *registry, int id) {
++       48     for (int i = 0; i < registry->count; ++i) {
++       49     if (registry->students[i].id == id)
++       50     return &registry->students[i];
++       51     }
++       52     return nullptr
+= 44    52     ;
+= 45    53     }
+= 47    55     bool addStudent(Registry *registry, const char *name, int id) {
+= 48    56     if (registry->count >= registry->capacity
++       56     )
++       57     return false;
++       60     if (findStudent(registry, id) != nullptr
+= 48    60     )
++       60     {
++       61     std::cerr << "Matricola gia' presente: " << id << std::endl;
+= 49    62     return false;
++       63     }
+= 51    65     Student *s = &registry->students[registry->count];
+= 52    66     copyName(s->name, name);
+= 53    67     s->id = id;
+= 54    68     s->gradeCount = 0;
+= 55    69     registry->count++;
+= 56    70     return true
+- 56           ;
+- 57           }
+- 59           Student *findStudent(Registry *registry, int id) {
+- 60           for (int i = 0; i < registry->count; i++) {
+- 61           if (registry->students[i].id == id)
+- 62           return &registry->students[i];
+- 63           }
+- 64           return nullptr
+= 64    70     ;
+= 65    71     }
+= 67    73     bool addGrade(Student *student, int grade) {
+= 68    74     if (student->gradeCount >= MAX_GRADES)
+= 69    75     return false;
+= 70    76     if (grade < 0 || grade > 30)
+= 71    77     return false;
+= 73    79     student->grades[student->gradeCount] = grade;
+= 74    80     student->gradeCount++;
+= 75    81     return true;
+= 76    82     }
+= 78    84     int sumGrades(const Student *student) {
+= 79    85     int sum = 0;
+= 80    86     for (int i = 0; i < student->gradeCount;
++       86     ++
+= 80    86     i
+- 80           ++
+= 80    86     )
+- 81           sum =
+= 81    87     sum
+~ 81    87     + ---> +=
+= 81    87     student->grades[i];
+= 82    88     return sum;
+= 83    89     }
+~ 85    91     int ---> double
+= 85    91     average(const Student *student) {
+= 86    92     if (student->gradeCount == 0)
+= 87    93     return 0;
+= 88    94     return
++       94     (double)
+= 88    94     sumGrades(student) / student->gradeCount;
+= 89    95     }
+= 91    97     int maxGrade(const Student *student) {
+= 92    98     int
+~ 92    98     best ---> highest
+= 92    98     = 0;
+= 93    99     for (int i = 0; i < student->gradeCount;
++       99     ++
+= 93    99     i
+- 93           ++
+= 93    99     ) {
+= 94    100    if (student->grades[i] >
+~ 94    100    best ---> highest
+= 94    100    )
+~ 95    101    best ---> highest
+= 95    101    = student->grades[i];
+= 96    102    }
+= 97    103    return
+~ 97    103    best ---> highest
+= 97    103    ;
+= 98    104    }
+= 100   106    int
+~ 100   106    minGrade ---> countPassed
+= 100   106    (const Student *student) {
+= 101   107    int
+~ 101   107    worst ---> passed
+= 101   107    =
+~ 101   107    30 ---> 0
+= 101   107    ;
+= 102   108    for (int i = 0; i < student->gradeCount;
++       108    ++
+= 102   108    i
+- 102          ++
+= 102   108    ) {
+= 103   109    if (student->grades[i]
+~ 103   109    < worst ---> >= PASS_GRADE
+= 103   109    )
+- 104          worst =
+~ 104   110    student-> ---> passed++
+- 104          grades[i]
+= 104   110    ;
+= 105   111    }
+= 106   112    return
+~ 106   112    worst ---> passed
+= 106   112    ;
+= 107   113    }
+~ 109   116    int countPassed ---> bool hasFailed
+= 109   116    (const Student *student) {
+- 110          int passed = 0;
+= 111   117    for (int i = 0; i < student->gradeCount;
++       117    ++
+= 111   117    i
+- 111          ++
+= 111   117    ) {
+= 112   118    if (student->grades[i]
+~ 112   118    >= ---> <
+= 112   118    PASS_GRADE)
++       119    return true
+- 113          passed++
+= 113   119    ;
+= 114   120    }
+= 115   121    return
++       121    false
+- 115          passed
+= 115   121    ;
+= 116   122    }
+= 119   125    void swapStudents(Student *a, Student *b) {
+= 120   126    Student tmp = *a;
+= 121   127    *a = *b;
+= 122   128    *b = tmp;
+= 123   129    }
+= 126   132    void sortByAverage(Registry *registry) {
+= 127   133    for (int i = 0; i < registry->count - 1;
++       133    ++
+= 127   133    i
+- 127          ++
+= 127   133    ) {
++       134    bool swapped = false;
+= 128   135    for (int j = 0; j < registry->count - 1 - i;
++       135    ++
+= 128   135    j
+- 128          ++
+= 128   135    ) {
+= 129   136    if (average(&registry->students[j]) <
+= 130   137    average(&registry->students[j + 1]))
++       137    {
+= 131   138    swapStudents(&registry->students[j], &registry->students[j + 1])
++       138    ;
++       139    swapped = true
+= 131   139    ;
++       140    }
+= 132   141    }
++       142    if (!swapped)
++       143    break;
+= 133   144    }
+= 134   145    }
+= 136   147    void printStudent(const Student *student)
+= 136   148    {
+= 137   149    std::cout << student->id << " " << student->name << ": ";
+= 138   150    for (int i = 0; i < student->gradeCount;
++       150    ++
+= 138   150    i
+- 138          ++
+= 138   150    )
+= 139   151    std::cout << student->grades[i] << " ";
+= 140   152    std::cout << "media " << average(student) << std::endl;
+= 141   153    }
+= 143   155    void printRegistry(const Registry *registry) {
+= 144   156    std::cout << "Registro (" << registry->count << " studenti)" << std::endl;
+= 145   157    for (int i = 0; i < registry->count;
++       157    ++
+= 145   157    i
+- 145          ++
+= 145   157    )
+= 146   158    printStudent(&registry->students[i]);
+= 147   159    }
+= 150   162    void printPassing(const Registry *registry) {
+= 151   163    for (int i = 0; i < registry->count;
++       163    ++
+= 151   163    i
+- 151          ++
+= 151   163    ) {
+= 152   164    if (average(&registry->students[i]) >= PASS_GRADE)
+= 153   165    printStudent(&registry->students[i]);
+= 154   166    }
+= 155   167    }
+= 157   169    char gradeLetter(int grade) {
+= 158   170    if (grade >=
+~ 158   170    28 ---> 27
+= 158   170    )
+= 159   171    return 'A';
+= 160   172    if (grade >=
+~ 160   172    25 ---> 24
+= 160   172    )
+= 161   173    return 'B';
+= 162   174    if (grade >=
+~ 162   174    22 ---> 21
+= 162   174    )
+= 163   175    return 'C';
+= 164   176    if (grade >= 18)
+= 165   177    return 'D';
+= 166   178    return
+~ 166   178    'F' ---> 'E'
+= 166   178    ;
+= 167   179    }
+= 169   181    void printLetters(const Student *student) {
+= 170   182    for (int i = 0; i < student->gradeCount;
++       182    ++
+= 170   182    i
+- 170          ++
+= 170   182    )
+= 171   183    std::cout << gradeLetter(student->grades[i]);
+= 172   184    std::cout << std::endl;
+= 173   185    }
+= 175   187    int countAbove(const Registry *registry,
+~ 175   187    int ---> double
+= 175   187    threshold) {
+= 176   188    int total = 0;
+= 177   189    for (int i = 0; i < registry->count;
++       189    ++
+= 177   189    i
+- 177          ++
+= 177   189    ) {
+= 178   190    if (average(&registry->students[i]) > threshold)
+= 179   191    total++;
+= 180   192    }
+= 181   193    return total;
+= 182   194    }
+= 184   196    bool removeStudent(Registry *registry, int id) {
+= 185   197    for (int i = 0; i < registry->count;
++       197    ++
+= 185   197    i
+- 185          ++
+= 185   197    ) {
+= 186   198    if (registry->students[i].id == id) {
+= 187   199    for (int j = i; j < registry->count - 1;
++       199    ++
+= 187   199    j
+- 187          ++
+= 187   199    )
+= 188   200    registry->students[j] = registry->students[j + 1];
+= 189   201    registry->count
+~ 189   201    -- ---> -=
++       201    1
+= 189   201    ;
+= 190   202    return true;
+= 191   203    }
+= 192   204    }
+= 193   205    return false;
+= 194   206    }
+= 196   208    int main() {
+= 197   209    Registry *registry = createRegistry(MAX_STUDENTS);
+= 199   211    addStudent(registry, "Rossi", 101);
+= 200   212    addStudent(registry, "Bianchi", 102);
+= 201   213    addStudent(registry, "Verdi", 103);
+= 202   214    addStudent(registry, "Neri", 104
++       214    );
++       215    addStudent(registry, "Gialli", 105);
++       216    addStudent(registry, "Doppione", 101
+= 202   216    );
+= 204   218    Student *s = findStudent(registry, 101);
+= 205   219    if (s != nullptr) {
+= 206   220    addGrade(s, 28);
+= 207   221    addGrade(s, 30);
+= 208   222    addGrade(s,
+~ 208   222    25 ---> 26
+= 208   222    );
+= 209   223    }
+= 211   225    s = findStudent(registry, 102);
+= 212   226    if (s != nullptr) {
+= 213   227    addGrade(s, 18);
+= 214   228    addGrade(s, 21);
+= 215   229    }
+= 217   231    s = findStudent(registry, 103);
+= 218   232    if (s != nullptr) {
+= 219   233    addGrade(s, 15);
+= 220   234    addGrade(s, 19);
+= 221   235    addGrade(s, 22);
+= 222   236    }
+= 224   238    s = findStudent(registry, 104);
+= 225   239    if (s != nullptr)
+= 226   240    addGrade(s, 27
++       240    );
++       242    s = findStudent(registry, 105);
++       243    if (s != nullptr) {
++       244    addGrade(s, 30);
++       245    addGrade(s, 29
+= 226   245    );
++       246    }
+= 228   248    printRegistry(registry);
+= 230   250    sortByAverage(registry);
+= 231   251    std::cout << "Ordinati per media:" << std::endl;
+= 232   252    printRegistry(registry);
+= 234   254    std::cout <<
+~ 234   254    "Promossi:" ---> "Studenti promossi:"
+= 234   254    << std::endl;
+= 235   255    printPassing(registry);
+= 237   257    std::cout << "Sopra il 24: " << countAbove(registry,
+~ 237   257    24 ---> 24.0
+= 237   257    ) << std::endl;
+= 239   259    removeStudent(registry, 103);
+= 240   260    printRegistry(registry);
+= 242   262    deleteRegistry(registry);
+= 243   263    return 0;
+= 244   264    }
