@@ -40,7 +40,7 @@
   `clang++ -g -fsanitize=address,undefined` in un eseguibile separato
   → `make debug` crea `aligndiff_debug` con `clang++` e i sanitizer;
   `make test-debug` lancia i test di regressione su quella versione
-- [ ] **modulo `score`** separato da `needleman_wunsch`, per sperimentare
+- [x] **modulo `score`** separato da `needleman_wunsch`, per sperimentare
   punteggi diversi senza toccare l'algoritmo
 - [x] **colori solo sul terminale**: stampare i codici ANSI solo se
   `isatty(STDOUT_FILENO)` (da `<unistd.h>`) è vero; con
