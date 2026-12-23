@@ -8,16 +8,12 @@ Nessuno al momento.
 
 ## Memoria e prestazioni
 
-Oggi la tabella è O(n·m): sui file da 5000 righe (circa 25 000 token) servono
-circa 3 GB; il limite pratico con 16 GB di RAM è intorno a 40 000 token per
-file.
-
-### Togliere prefisso e suffisso comuni (facile)
-
-Prima di Needleman-Wunsch si saltano i token uguali all'inizio e alla fine dei
-due file. È un ciclo lineare, e la tabella si riduce alla sola zona
-modificata, che di solito è una piccola parte del file. Lo fanno quasi tutti i
-tool di diff.
+Prefisso e suffisso comuni vengono già saltati (vedi `DONE.md`): quando le
+modifiche sono raccolte in una zona, la tabella copre solo quella. Resta il
+caso peggiore, modifiche sparse in tutto il file: lì la parte in mezzo è quasi
+tutto il file e la tabella resta O(n·m). Sui file da 5000 righe (circa 25 000
+token, `grande_v1` → `grande_v2`) servono ancora circa 2,9 GB; il limite
+pratico con 16 GB di RAM è intorno a 40 000 token per file.
 
 ### Hirschberg
 

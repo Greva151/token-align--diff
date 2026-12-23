@@ -21,6 +21,25 @@ dettagli di ogni modifica vedi la storia di git.
   Tolta `isPunctuation`: punteggiatura e caratteri non previsti finiscono
   nello stesso ramo
 
+## Algoritmo
+
+- **Prefisso e suffisso comuni saltati**: prima di Needleman-Wunsch
+  `countPrefix` e `countSuffix` contano i token uguali all'inizio e alla fine
+  dei due file (il suffisso non può sovrapporsi al prefisso), e la tabella si
+  costruisce solo sulla parte in mezzo. `fillTable` e `backtrack` ricevono i
+  token come puntatori spostati di `prefix`; `needlemanWunsch` alloca un solo
+  array di `size1 + size2` azioni con i `Match` del prefisso, le azioni di
+  `backtrack` e i `Match` del suffisso.
+
+  | Caso | Prima | Dopo |
+  |---|---|---|
+  | `grande_v1` → `grande_v2` (modifiche sparse) | 3,9 s, 3,1 GB | 3,6 s, 2,9 GB |
+  | `grande_v1` con una sola riga cambiata | 3,9 s, 3,1 GB | 0,00 s, 6,6 MB |
+
+  Output identico senza `-f`; con `-f` cambiano solo alcuni pareggi
+  (`a a` → `a`: ora resta la prima `a` e si cancella la seconda, come fa
+  `git diff`)
+
 ## Bug risolti
 
 - **Stati dei commenti a blocchi scambiati** (`ecc6c06`): `stateBlockComment`

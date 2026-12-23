@@ -80,41 +80,34 @@ static void fillAction(Action *const actions, const int length, const Move move,
 }
 
 /* restituisce le azioni in ordine, chi chiama deve fare la `delete[]` */
-static Action *backtrack(const AlignmentTable *const table,
-                         const TokenVector *const vector1,
-                         const TokenVector *const vector2, int &length) {
+static int backtrack(const AlignmentTable *const table,
+                     Token *const *const tokens1, Token *const *const tokens2,
+                     Action *const actions) {
   int i = table->rows - 1;
   int j = table->cols - 1;
-  length = 0;
 
-  /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
-   * token del secondo inserito: un'azione per token quindi è `(rows - 1) +
-   * (cols - 1)` ovvero `count1 + count2` */
-  Action *const actions = new Action[i + j];
+  int length = 0;
 
   /* continuo fino a quando non sono in (0, 0) */
   while (table->move[i][j] != Move::None) {
     switch (table->move[i][j]) {
     case Move::Match:
-      fillAction(actions, length, Move::Match, vector1->tokens[i - 1],
-                 vector2->tokens[j - 1]);
+      fillAction(actions, length, Move::Match, tokens1[i - 1], tokens2[j - 1]);
       --i;
       --j;
       break;
     case Move::Substitute:
-      fillAction(actions, length, Move::Substitute, vector1->tokens[i - 1],
-                 vector2->tokens[j - 1]);
+      fillAction(actions, length, Move::Substitute, tokens1[i - 1],
+                 tokens2[j - 1]);
       --i;
       --j;
       break;
     case Move::Delete:
-      fillAction(actions, length, Move::Delete, vector1->tokens[i - 1],
-                 nullptr);
+      fillAction(actions, length, Move::Delete, tokens1[i - 1], nullptr);
       --i;
       break;
     case Move::Insert:
-      fillAction(actions, length, Move::Insert, nullptr,
-                 vector2->tokens[j - 1]);
+      fillAction(actions, length, Move::Insert, nullptr, tokens2[j - 1]);
       --j;
       break;
     /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo
@@ -129,19 +122,19 @@ static Action *backtrack(const AlignmentTable *const table,
 
   reverseActions(actions, length);
 
-  return actions;
+  return length;
 }
 
 static void fillTable(AlignmentTable *const table,
-                      const TokenVector *const vector1,
-                      const TokenVector *const vector2, const char *const str1,
+                      const Token *const *const tokens1,
+                      const Token *const *const tokens2, const char *const str1,
                       const char *const str2) {
   /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si
    * cambia solo con > stretto)*/
   for (int i = 1; i < table->rows; ++i) {
-    const Token *const t1 = vector1->tokens[i - 1];
+    const Token *const t1 = tokens1[i - 1];
     for (int j = 1; j < table->cols; ++j) {
-      const Token *const t2 = vector2->tokens[j - 1];
+      const Token *const t2 = tokens2[j - 1];
       bool isMatch = sameText(t1, t2, str1, str2);
 
       int diagonal =
@@ -168,20 +161,82 @@ static void fillTable(AlignmentTable *const table,
   }
 }
 
+/* conto il numero di token uguali dall'inizio del file */
+static int countPrefix(const TokenVector *const vector1,
+                       const TokenVector *const vector2, const char *const str1,
+                       const char *const str2) {
+  const int size1 = vector1->count;
+  const int size2 = vector2->count;
+
+  int prefix = 0;
+  while (prefix < size1 && prefix < size2 &&
+         sameText(vector1->tokens[prefix], vector2->tokens[prefix], str1, str2))
+    ++prefix;
+
+  return prefix;
+}
+
+/* conto il numero di token uguali dalla fine del file non prendendo i token che
+ * fanno parte del prefisso */
+static int countSuffix(const TokenVector *const vector1,
+                       const TokenVector *const vector2, const char *const str1,
+                       const char *const str2, const int prefix) {
+  const int size1 = vector1->count;
+  const int size2 = vector2->count;
+
+  int suffix = 0;
+  while (suffix < size1 - prefix && suffix < size2 - prefix &&
+         sameText(vector1->tokens[size1 - 1 - suffix],
+                  vector2->tokens[size2 - 1 - suffix], str1, str2))
+    ++suffix;
+
+  return suffix;
+}
+
 Alignment *needlemanWunsch(const TokenVector *const vector1,
                            const TokenVector *const vector2,
                            const char *const str1, const char *const str2) {
   const int size1 = vector1->count;
   const int size2 = vector2->count;
 
-  AlignmentTable *table = createAlignmentTable(size1, size2);
+  const int prefix = countPrefix(vector1, vector2, str1, str2);
+  const int suffix = countSuffix(vector1, vector2, str1, str2, prefix);
+
+  const int middle1 = size1 - prefix - suffix;
+  const int middle2 = size2 - prefix - suffix;
+
+  AlignmentTable *table = createAlignmentTable(middle1, middle2);
 
   initBorders(table);
 
-  fillTable(table, vector1, vector2, str1, str2);
+  fillTable(table, vector1->tokens + prefix, vector2->tokens + prefix, str1,
+            str2);
 
   Alignment *alignment = createAlignment();
-  alignment->actions = backtrack(table, vector1, vector2, alignment->length);
+
+  /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
+   * token del secondo inserito: un'azione per token quindi è `size1 + size2` */
+  Action *const actions = new Action[size1 + size2];
+
+  int length = 0;
+  for (int i = 0; i < prefix; ++i) {
+    fillAction(actions, length, Move::Match, vector1->tokens[i],
+               vector2->tokens[i]);
+    ++length;
+  }
+
+  length += backtrack(table, vector1->tokens + prefix, vector2->tokens + prefix,
+                      actions + prefix);
+
+  for (int i = 0; i < suffix; ++i) {
+    fillAction(actions, length, Move::Match,
+               vector1->tokens[size1 - suffix + i],
+               vector2->tokens[size2 - suffix + i]);
+    ++length;
+  }
+
+  alignment->length = length;
+  alignment->actions = actions;
 
   deleteAlignmentTable(table);
   return alignment;
