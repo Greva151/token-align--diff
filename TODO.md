@@ -1,64 +1,10 @@
 # TODO
 
+Le cose già fatte sono in [`DONE.md`](DONE.md).
+
 ## Bug aperti
 
-- [x] **Riga sbagliata nell'errore "Block Comment non chiuso"**: il messaggio
-  usava `lexer->row`, che a fine file vale l'ultima riga, invece della riga in
-  cui il commento è stato aperto (in `test/commento_non_chiuso.cpp` diceva 4
-  invece di 2). Stringhe e char indicavano già la riga giusta, perché usano
-  `current->row`, ma i commenti non hanno un token aperto.
-  → campo `commentStartRow` nella `struct Lexer`, impostato in `stateSlash`
-  quando si riconosce `/*` e usato nei messaggi d'errore di
-  `stateBlockComment` e `stateBlockCommentStar`. Alternativa scartata,
-  `startRow` per tutti i costrutti: vedi `research/automi-e-tokenizer.md`,
-  §18.
-
-- [x] Aggiungere un file di test con `/` e `*` dentro i commenti a blocchi
-  (`/* x / y */`, `/** a ** b **/`, `/**/`, `/***/`, commento su più righe),
-  così il bug degli stati scambiati (sistemato in `ecc6c06`) non torna.
-  → `test/commenti_con.cpp` / `commenti_senza.cpp` e `make test` (`3920df1`)
-
-## Struttura del progetto
-
-- [x] **`needlemanWunsch` non deve stampare**: restituisce le azioni (con la
-  lunghezza per riferimento) e la stampa la fa `main`. Così l'algoritmo non
-  dipende da `print.h` e non riceve `showMatches`
-- [x] **`COLOR_RESET` solo dopo le righe colorate**: ora viene stampato anche
-  per i match nascosti, e nell'output su file si accumulano sequenze
-  `\033[0m`
-  → `endColoredLine()` in `print.cpp`, chiamata solo dalle righe colorate e
-  con il reset prima dell'a capo; un diff vuoto non stampa più niente
-- [x] **`static const`**: ridondante (una `const` a livello di file ha già
-  collegamento interno). Toglierlo o usarlo ovunque, ma in modo coerente
-  → tenuto ovunque nei `.cpp` (rende esplicito che è privato del file);
-  nell'header `INITIAL_CAPACITY` è diventato `inline constexpr`
-- [x] **`.clang-format`** nel repository e un passaggio su tutti i file (le
-  firme con `static` hanno le righe di continuazione disallineate)
-  → `.clang-format` basato su LLVM (2 spazi, 80 colonne) e passaggio con
-  `clang-format -i` su tutti i file
-- [x] **`make debug`**: target che compila con
-  `clang++ -g -fsanitize=address,undefined` in un eseguibile separato
-  → `make debug` crea `aligndiff_debug` con `clang++` e i sanitizer;
-  `make test-debug` lancia i test di regressione su quella versione
-- [x] **modulo `score`** separato da `needleman_wunsch`, per sperimentare
-  punteggi diversi senza toccare l'algoritmo
-- [x] **colori solo sul terminale**: stampare i codici ANSI solo se
-  `isatty(STDOUT_FILENO)` (da `<unistd.h>`) è vero; con
-  `./aligndiff a b > diff.txt` nel file non devono finire codici colore, come
-  fanno `git diff` e `ls`
-- [x] **`'\n'` invece di `std::endl`** nelle stampe su `std::cout`:
-  `std::endl` svuota il buffer a ogni riga (una chiamata al sistema operativo
-  per riga), `'\n'` no. `std::endl` solo dove serve che il testo esca subito
-  → sostituiti tutti gli `std::endl` (anche su `std::cerr`, che non ha buffer,
-  per coerenza); output identico, `make test` passa
-
-## Commenti e documentazione
-
-- [x] `research/README.md`: titolo "Theory notes for project 06" sostituito (cartella rinominata da `ricerca/` a `research/`)
-- [x] `main.cpp`: il messaggio "mancano dei parametri" compare anche quando
-  sono troppi; meglio "uso: aligndiff [-f] vecchio.cpp nuovo.cpp"
-  → ora "parametri mal formati" (da rivedere: "malformati", oppure la forma
-  "uso: ...")
+Nessuno al momento.
 
 ## Memoria e prestazioni
 
@@ -160,23 +106,3 @@ Costo:
 - **pareggi**: quando due allineamenti hanno lo stesso punteggio, la regola
   "vince la diagonale" ne sceglie uno; a volte un umano spezzerebbe il diff in
   un punto diverso
-
-## Fatto
-
-- **Refactoring del tokenizer**: una funzione per stato, `struct Lexer` passata
-  sempre per puntatore, stato `End` al posto di `isReading`, `openToken` e
-  `closeToken`, ogni token aperto subito col tipo giusto, tolta
-  `isPunctuation` (punteggiatura e caratteri non previsti finiscono nello
-  stesso ramo), commenti sistemati
-- **Bug dei commenti a blocchi**: `stateBlockComment` e `stateBlockCommentStar`
-  avevano i corpi scambiati (sistemato in `ecc6c06`)
-- **Lettura dei file** spostata in `src/file_reader.{h,cpp}` con
-  `struct SourceFile`; tutti i casi di errore (file mancante, cartella) escono
-  con 1 senza crash né leak
-- **`main.cpp`**: tolta la teoria in testa al file
-- **`print.cpp`**: sistemato il commento di `<iomanip>`
-- **Test di regressione**: `test/run_tests.sh` con gli output attesi in
-  `test/expected/` e `make test`; il test sui commenti fallisce sulla
-  versione con il bug degli stati scambiati
-- **Cartella degli appunti** rinominata da `ricerca/` a `research/`, link
-  aggiornati in `README.md`, `TODO.md` e negli appunti
