@@ -47,6 +47,12 @@ test1|test/test1.cpp test/test2.cpp
 test1_f|-f test/test1.cpp test/test2.cpp
 registro|test/registro_v1.cpp test/registro_v2.cpp
 registro_f|-f test/registro_v1.cpp test/registro_v2.cpp
+sovrapposizione_f|-f test/sovrapposizione_lungo.cpp test/sovrapposizione_corto.cpp
+sovrapposizione_inversa_f|-f test/sovrapposizione_corto.cpp test/sovrapposizione_lungo.cpp
+identici_f|-f test/test1.cpp test/test1.cpp
+vuoto_primo|test/vuoto.cpp test/test1.cpp
+vuoto_secondo|test/test1.cpp test/vuoto.cpp
+vuoti|test/vuoto.cpp test/vuoto.cpp
 CASES
 
 [ $UPDATE -eq 1 ] && exit 0

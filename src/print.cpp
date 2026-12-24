@@ -95,9 +95,6 @@ void printActions(const Alignment *const alignment, const char *const str1,
       printGroup(first->token2, last->token2, str2);
       endColoredLine(reset);
       break;
-    case Move::None:
-      assert(false);
-      break;
     }
     i = j;
   }

@@ -5,15 +5,14 @@
 #include "token_type.h"
 #include <cassert>
 
-/* soglia = 2 x GAP_PENALTY: i punteggi sopra la soglia sono mismatch tollerati,
- * quelli sotto sono divieti */
+/* le regole sulle soglie sono in score.h, sopra `GAP_OPEN` */
 static const int BRACE_MATCH_SCORE = +8;
 static const int MATCH_SCORE = +4;
 static const int RENAME_SCORE = 0;
 static const int VALUE_CHANGE_SCORE = -1;
 static const int KEYWORD_CHANGE_SCORE = -2;
 static const int SYMBOL_CHANGE_SCORE = -3;
-static const int FORBIDDEN_SCORE = -8;
+static const int FORBIDDEN_SCORE = 2 * GAP_OPEN - 1;
 
 int substitutionScore(const Token *const t1, const Token *const t2,
                       const char *const str1, const char *const str2) {

@@ -402,6 +402,8 @@ costo(gap di lunghezza k) = apertura + (k − 1) · estensione
 
 Così l'algoritmo preferisce **pochi buchi lunghi** a **tanti buchi corti**, e l'output del diff diventa molto più leggibile. Costa O(n·m) usando **tre matrici** invece di una (finisco con un match, finisco con un buco sopra, finisco con un buco a sinistra).
 
+Teoria completa, esercizio svolto e scelta dei parametri in [`gotoh.md`](gotoh.md).
+
 ### 9.3 Allineamento di alberi (tree edit distance) ⭐ interessante per il task
 
 Il task parla di "matching strutturale dei body annidati". Un codice sorgente in realtà è un **albero** (blocchi dentro blocchi), non una sequenza piatta. Esiste una generalizzazione di Needleman-Wunsch sugli alberi: la **tree edit distance** (Zhang e Shasha, 1989). È più costosa (circa O(n²·m²) nel caso peggiore), ma è l'idea dietro ai diff "intelligenti" di codice.
