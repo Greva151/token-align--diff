@@ -51,11 +51,12 @@ Versione più fine:
 Promemoria sulla soglia: con la regola "in caso di parità vince la diagonale",
 per vietare una coppia serve uno score **strettamente minore** di `2 × GAP`.
 
-### Rinomine troppo economiche
+### Funzioni cancellate che si "trasformano" nella vicina
 
-Con `RENAME_SCORE = 0` una funzione tolta non esce come un blocco di `-`:
-l'algoritmo la "trasforma" nella funzione vicina, se ha la stessa struttura.
-Esempio in `test/registro_v1.cpp` → `registro_v2.cpp`:
+**Il problema.** Una funzione tolta non esce come un blocco di `-`:
+l'algoritmo la "trasforma" nella funzione vicina. Esempio in
+`test/registro_v1.cpp` → `registro_v2.cpp`, dove `minGrade` è stata tolta e
+`countPassed` aggiunta:
 
 ```
 ~ 100   106    minGrade ---> countPassed
@@ -63,13 +64,51 @@ Esempio in `test/registro_v1.cpp` → `registro_v2.cpp`:
 ~ 109   116    int countPassed ---> bool hasFailed
 ```
 
-Da provare: una rinomina leggermente negativa, oppure i gap affini (sotto).
+**Idea provata e scartata: rinomine più care.** Esperimento con
+`RENAME_SCORE` da 0 a -5 (e, a parte, con i match di punteggiatura, operatori
+e keyword a +1 o +2 invece di +4):
+
+| `RENAME_SCORE` | `test1` | `registro` |
+|---|---|---|
+| 0 (attuale) | giusto (`~ count ---> total`) | trasformazione |
+| -1, -2, -3, -4 | output **identico** a 0 | output **identico** a 0 |
+| -5 | **peggio**: `count`/`total` diventano `-` e `+` | trasformazione lo stesso |
+
+Anche abbassare i match strutturali lascia l'output identico.
+
+**Perché non funziona.** L'algoritmo non vede "funzioni": vede solo una fila
+di token, e per ogni coppia di token sceglie tra due strade:
+
+- **accoppiarli** (sostituzione): costa al massimo -3
+- **separarli** (un `-` e un `+`): due buchi, `2 × GAP = -4`
+
+Esempio minimo, vecchio `a b` contro nuovo `x y` (tutti identificatori):
+
+| Strada | Conto | Totale |
+|---|---|---|
+| trasformare: `a → x`, `b → y` | 2 × `RENAME_SCORE` = 2 × 0 | **0** |
+| blocco: `- a`, `- b`, `+ x`, `+ y` | 4 × `GAP` = 4 × (-2) | **-8** |
+
+Trasformare vince. Con `RENAME_SCORE = -3` fa -6, e vince ancora su -8.
+Separare vince solo quando una sostituzione costa meno di -4, ma allora vale
+per **tutte** le rinomine, anche quelle vere come `count → total`. Il punteggio
+di una singola coppia non può distinguere "rinomina vera" da "funzione
+diversa": la differenza sta nel **contesto** (un token cambiato da solo
+contro tanti token cambiati di fila), e con il GAP fisso ogni buco costa uguale
+ovunque.
+
+**Prossima cosa da provare: i gap affini (sotto).** Sono il modo classico per
+far contare il contesto: un blocco lungo di `-` costa molto meno di tanti `-`
+sparsi. Da verificare con un esperimento: se le due funzioni hanno molta
+struttura in comune (tanti match a +4 su `for`, `(`, `;`, `return`...), la
+trasformazione potrebbe vincere anche con i gap affini.
 
 ### Gap affini (algoritmo di Gotoh)
 
 Limite del GAP fisso: aggiungere 10 token di fila costa come aggiungerne 10
 sparsi nel file, ma nel codice un blocco aggiunto tutto insieme è **una**
-modifica, non dieci.
+modifica, non dieci. È anche la causa delle funzioni che si "trasformano"
+(sopra).
 
 Esempio concreto (`test/test1.cpp` → `test2.cpp`): per `x = x - 1;` contro
 `x = x * 2; sum(1, 2);` l'algoritmo accoppia l'`1` vecchio con l'`1` dentro
