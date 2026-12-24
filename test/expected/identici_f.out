@@ -1,0 +1,12 @@
+= 2     2      int sum(int a, int b) {
+= 3     3      int count = 0;
+= 4     4      count = a + b;
+= 5     5      return count;
+= 6     6      }
+= 8     8      int main() {
+= 9     9      int x = 5;
+= 10    10     if (x > 3) {
+= 11    11     x = x - 1;
+= 12    12     }
+= 13    13     return 0;
+= 14    14     }
