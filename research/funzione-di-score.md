@@ -201,7 +201,7 @@ Nella versione semplice tutte le coppie di keyword diverse valgono `-2`. Una ver
 
 ### Gap affini (Gotoh, 1982)
 
-Con un GAP fisso, aggiungere 10 token di fila costa come aggiungerne 10 sparsi nel file. Ma nel codice un blocco aggiunto tutto insieme è **una** modifica. Con i **gap affini** aprire un buco costa tanto e allungarlo costa poco: un buco lungo `k` costa `GAP_OPEN + (k - 1) × GAP_EXTEND`. L'algoritmo preferisce così pochi buchi lunghi a tanti buchi corti. Servono tre tabelle invece di una; il tempo resta O(n·m).
+Con un GAP fisso, aggiungere 10 token di fila costa come aggiungerne 10 sparsi nel file. Ma nel codice un blocco aggiunto tutto insieme è **una** modifica. Con i **gap affini** aprire un buco costa tanto e allungarlo costa poco: un buco lungo `k` costa `GAP_OPEN + (k - 1) × GAP_EXTEND`. L'algoritmo preferisce così pochi buchi lunghi a tanti buchi corti. Servono tre tabelle invece di una; il tempo resta O(n·m). Con i gap affini la soglia dei divieti non è più un numero solo (`2 × GAP`): vedi [`gotoh.md`](gotoh.md), §12.
 
 ### Rinomine coerenti
 

@@ -46,14 +46,11 @@
 = 44    52     ;
 = 45    53     }
 = 47    55     bool addStudent(Registry *registry, const char *name, int id) {
-= 48    56     if (registry->count >= registry->capacity
-+       56     )
-+       57     return false;
-+       60     if (findStudent(registry, id) != nullptr
-= 48    60     )
-+       60     {
+= 48    56     if (registry->count >= registry->capacity)
+= 49    57     return false;
++       60     if (findStudent(registry, id) != nullptr) {
 +       61     std::cerr << "Matricola gia' presente: " << id << std::endl;
-= 49    62     return false;
++       62     return false;
 +       63     }
 = 51    65     Student *s = &registry->students[registry->count];
 = 52    66     copyName(s->name, name);
@@ -136,9 +133,8 @@
 = 103   109    if (student->grades[i]
 ~ 103   109    < worst ---> >= PASS_GRADE
 = 103   109    )
-- 104          worst =
-~ 104   110    student-> ---> passed++
-- 104          grades[i]
+~ 104   110    worst = ---> passed++
+- 104          student->grades[i]
 = 104   110    ;
 = 105   111    }
 = 106   112    return
@@ -185,10 +181,8 @@
 = 129   136    if (average(&registry->students[j]) <
 = 130   137    average(&registry->students[j + 1]))
 +       137    {
-= 131   138    swapStudents(&registry->students[j], &registry->students[j + 1])
-+       138    ;
-+       139    swapped = true
-= 131   139    ;
+= 131   138    swapStudents(&registry->students[j], &registry->students[j + 1]);
++       139    swapped = true;
 +       140    }
 = 132   141    }
 +       142    if (!swapped)
@@ -320,13 +314,11 @@
 = 222   236    }
 = 224   238    s = findStudent(registry, 104);
 = 225   239    if (s != nullptr)
-= 226   240    addGrade(s, 27
-+       240    );
+= 226   240    addGrade(s, 27);
 +       242    s = findStudent(registry, 105);
 +       243    if (s != nullptr) {
 +       244    addGrade(s, 30);
-+       245    addGrade(s, 29
-= 226   245    );
++       245    addGrade(s, 29);
 +       246    }
 = 228   248    printRegistry(registry);
 = 230   250    sortByAverage(registry);

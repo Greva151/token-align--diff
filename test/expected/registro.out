@@ -7,11 +7,9 @@
 +       50     return &registry->students[i];
 +       51     }
 +       52     return nullptr
-+       56     )
-+       57     return false;
-+       60     if (findStudent(registry, id) != nullptr
-+       60     {
++       60     if (findStudent(registry, id) != nullptr) {
 +       61     std::cerr << "Matricola gia' presente: " << id << std::endl;
++       62     return false;
 +       63     }
 - 56           ;
 - 57           }
@@ -39,9 +37,8 @@
 +       108    ++
 - 102          ++
 ~ 103   109    < worst ---> >= PASS_GRADE
-- 104          worst =
-~ 104   110    student-> ---> passed++
-- 104          grades[i]
+~ 104   110    worst = ---> passed++
+- 104          student->grades[i]
 ~ 106   112    worst ---> passed
 ~ 109   116    int countPassed ---> bool hasFailed
 - 110          int passed = 0;
@@ -58,8 +55,7 @@
 +       135    ++
 - 128          ++
 +       137    {
-+       138    ;
-+       139    swapped = true
++       139    swapped = true;
 +       140    }
 +       142    if (!swapped)
 +       143    break;
@@ -88,11 +84,10 @@
 +       215    addStudent(registry, "Gialli", 105);
 +       216    addStudent(registry, "Doppione", 101
 ~ 208   222    25 ---> 26
-+       240    );
 +       242    s = findStudent(registry, 105);
 +       243    if (s != nullptr) {
 +       244    addGrade(s, 30);
-+       245    addGrade(s, 29
++       245    addGrade(s, 29);
 +       246    }
 ~ 234   254    "Promossi:" ---> "Studenti promossi:"
 ~ 237   257    24 ---> 24.0

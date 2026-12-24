@@ -4,14 +4,36 @@
 #include "move.h"
 #include "score.h"
 #include "token.h"
-#include "token_vector.h"
 #include <cassert>
+#include <climits>
 
+/* "meno infinito" per le celle impossibili: non deve mai vincere un `max`. È
+ * `INT_MIN / 2` e non `INT_MIN` perché gli si sommano altri valori negativi, e
+ * con `INT_MIN` si andrebbe in overflow */
+static const int MINUS_INFINITY = INT_MIN / 2;
+
+/* in quale delle tre tabelle di Gotoh mi trovo, cioè come finisce l'ultima
+ * colonna dell'allineamento (vedi research/gotoh.md) */
+enum class AlignState : char {
+  M, /* match o sostituzione: arrivo in diagonale */
+  D, /* Delete, token del file vecchio tolto: arrivo da sopra */
+  I  /* Insert, token del file nuovo aggiunto: arrivo da sinistra */
+};
+
+/* una cella delle tre tabelle di Gotoh */
+struct Cell {
+  int scoreM, scoreD, scoreI;     /* i tre punteggi migliori */
+  AlignState fromM, fromD, fromI; /* da quale tabella arriva ciascun punteggio
+                                     (serve al backtrack) */
+  bool isMatch; /* se la sostituzione di questa cella è un match */
+};
+
+/* le tre tabelle di Gotoh (M, D, I) sulla parte in mezzo dei due file, cioè
+ * senza il prefisso e il suffisso comuni */
 struct AlignmentTable {
-  int **score;
-  Move **move;
-  int rows; /* numero di token del primo file + 1 */
-  int cols; /* numero di token del secondo file + 1 */
+  Cell **cells;
+  int rows; /* token in mezzo del primo file + 1 */
+  int cols; /* token in mezzo del secondo file + 1 */
 };
 
 static AlignmentTable *createAlignmentTable(const int rows, const int cols) {
@@ -20,43 +42,44 @@ static AlignmentTable *createAlignmentTable(const int rows, const int cols) {
   table->rows = rows + 1;
   table->cols = cols + 1;
 
-  table->score = new int *[table->rows];
+  table->cells = new Cell *[table->rows];
   for (int i = 0; i < table->rows; ++i)
-    table->score[i] = new int[table->cols](); /* inizializzo tutto a 0 */
-
-  table->move = new Move *[table->rows];
-  for (int i = 0; i < table->rows; ++i)
-    /* potrei anche non inizializzare tutto a 0 in questo caso */
-    table->move[i] = new Move[table->cols]();
+    table->cells[i] = new Cell[table->cols]();
 
   return table;
 }
 
 static void deleteAlignmentTable(AlignmentTable *const table) {
   for (int i = 0; i < table->rows; ++i)
-    delete[] table->score[i];
-  delete[] table->score;
-
-  for (int i = 0; i < table->rows; ++i)
-    delete[] table->move[i];
-  delete[] table->move;
+    delete[] table->cells[i];
+  delete[] table->cells;
 
   delete table;
 }
 
-/* inizializzo i bordi della tabella per l'allineamento globale */
+/* bordi per l'allineamento globale con gap affini: la colonna 0 è un unico buco
+ * di concellazioni (tabella D), la riga 0 un unico buco di inserimenti (tabella
+ * I), tutto il resto del bordo è impossibile */
 static void initBorders(AlignmentTable *const table) {
-  for (int i = 0; i < table->rows; ++i)
-    table->score[i][0] = i * GAP_PENALTY;
-  for (int j = 0; j < table->cols; ++j)
-    table->score[0][j] = j * GAP_PENALTY;
+  table->cells[0][0].scoreM = 0;
+  table->cells[0][0].scoreD = MINUS_INFINITY;
+  table->cells[0][0].scoreI = MINUS_INFINITY;
 
-  for (int i = 1; i < table->rows; ++i)
-    table->move[i][0] = Move::Delete;
-  for (int j = 1; j < table->cols; ++j)
-    table->move[0][j] = Move::Insert;
+  for (int i = 1; i < table->rows; ++i) {
+    table->cells[i][0].scoreM = MINUS_INFINITY;
+    table->cells[i][0].scoreD = GAP_OPEN + (i - 1) * GAP_EXTEND;
+    table->cells[i][0].scoreI = MINUS_INFINITY;
 
-  table->move[0][0] = Move::None;
+    table->cells[i][0].fromD = (i == 1) ? AlignState::M : AlignState::D;
+  }
+
+  for (int j = 1; j < table->cols; ++j) {
+    table->cells[0][j].scoreM = MINUS_INFINITY;
+    table->cells[0][j].scoreD = MINUS_INFINITY;
+    table->cells[0][j].scoreI = GAP_OPEN + (j - 1) * GAP_EXTEND;
+
+    table->cells[0][j].fromI = (j == 1) ? AlignState::M : AlignState::I;
+  }
 }
 
 static void reverseActions(Action *const actions, const int length) {
@@ -79,7 +102,29 @@ static void fillAction(Action *const actions, const int length, const Move move,
   actions[length].token2 = token2;
 }
 
-/* restituisce le azioni in ordine, chi chiama deve fare la `delete[]` */
+/* sceglie il migliore fra tre punteggi e ricorda da quale stato arriva; nei
+ * pareggi vince il primo passato */
+static void bestOfThree(const int score1, const AlignState from1,
+                        const int score2, const AlignState from2,
+                        const int score3, const AlignState from3, int &best,
+                        AlignState &from) {
+  best = score1;
+  from = from1;
+
+  if (score2 > best) {
+    best = score2;
+    from = from2;
+  }
+
+  if (score3 > best) {
+    best = score3;
+    from = from3;
+  }
+}
+
+/* ricostruisce l'allineamento partendo dalla tabella migliore dell'ultima cella
+ * e seguendo i `from` fino a (0, 0). Scrive le azioni in `actions`, in ordine,
+ * e restituisce quante sono */
 static int backtrack(const AlignmentTable *const table,
                      Token *const *const tokens1, Token *const *const tokens2,
                      Action *const actions) {
@@ -88,75 +133,86 @@ static int backtrack(const AlignmentTable *const table,
 
   int length = 0;
 
-  /* continuo fino a quando non sono in (0, 0) */
-  while (table->move[i][j] != Move::None) {
-    switch (table->move[i][j]) {
-    case Move::Match:
-      fillAction(actions, length, Move::Match, tokens1[i - 1], tokens2[j - 1]);
+  int best;
+  AlignState state;
+
+  bestOfThree(table->cells[i][j].scoreM, AlignState::M,
+              table->cells[i][j].scoreD, AlignState::D,
+              table->cells[i][j].scoreI, AlignState::I, best, state);
+
+  while (i > 0 || j > 0) {
+    const Cell &cell = table->cells[i][j];
+    switch (state) {
+    case AlignState::M: {
+      Move move = Move::Substitute;
+      if (cell.isMatch)
+        move = Move::Match;
+
+      fillAction(actions, length, move, tokens1[i - 1], tokens2[j - 1]);
       --i;
       --j;
+
+      state = cell.fromM;
       break;
-    case Move::Substitute:
-      fillAction(actions, length, Move::Substitute, tokens1[i - 1],
-                 tokens2[j - 1]);
-      --i;
-      --j;
-      break;
-    case Move::Delete:
+    }
+    case AlignState::D:
       fillAction(actions, length, Move::Delete, tokens1[i - 1], nullptr);
       --i;
+
+      state = cell.fromD;
       break;
-    case Move::Insert:
+    case AlignState::I:
       fillAction(actions, length, Move::Insert, nullptr, tokens2[j - 1]);
       --j;
-      break;
-    /* Impossibile: il ciclo si ferma quando la mossa è None, aggiungo
-     * l'assert proprio per evitare che se per un bug ci dovessi
-     * arrivare, il programma si ferma subito */
-    case Move::None:
-      assert(false);
+
+      state = cell.fromI;
       break;
     }
     ++length;
   }
+
+  /* controllo di essere arrivato alla partenza */
+  assert(state == AlignState::M);
 
   reverseActions(actions, length);
 
   return length;
 }
 
+/* riempie le tre tabelle con le formule di Gotoh (research/gotoh.md). Pareggi:
+ * vince il primo candidato passato a `bestOfThree`, quindi M prima di tutto,
+ * poi l'allungamento del buco, poi l'apertura dall'altro buco */
 static void fillTable(AlignmentTable *const table,
                       const Token *const *const tokens1,
                       const Token *const *const tokens2, const char *const str1,
                       const char *const str2) {
-  /* in caso di pareggio vince la diagonale, poi sopra, poi sinistra (si
-   * cambia solo con > stretto)*/
   for (int i = 1; i < table->rows; ++i) {
-    const Token *const t1 = tokens1[i - 1];
     for (int j = 1; j < table->cols; ++j) {
-      const Token *const t2 = tokens2[j - 1];
-      bool isMatch = sameText(t1, t2, str1, str2);
+      const Cell &diag = table->cells[i - 1][j - 1];
+      const Cell &up = table->cells[i - 1][j];
+      const Cell &left = table->cells[i][j - 1];
 
-      int diagonal =
-          table->score[i - 1][j - 1] + substitutionScore(t1, t2, str1, str2);
-      int up = table->score[i - 1][j] + GAP_PENALTY;
-      int left = table->score[i][j - 1] + GAP_PENALTY;
+      Cell &cell = table->cells[i][j];
+      const Token *const token1 = tokens1[i - 1];
+      const Token *const token2 = tokens2[j - 1];
 
-      int best = diagonal;
-      Move bestMove = isMatch ? Move::Match : Move::Substitute;
+      const int score = substitutionScore(token1, token2, str1, str2);
 
-      if (up > best) {
-        best = up;
-        bestMove = Move::Delete;
-      }
+      bestOfThree(diag.scoreM, AlignState::M, diag.scoreD, AlignState::D,
+                  diag.scoreI, AlignState::I, cell.scoreM, cell.fromM);
+      cell.scoreM += score;
 
-      if (left > best) {
-        best = left;
-        bestMove = Move::Insert;
-      }
+      bestOfThree(up.scoreM + GAP_OPEN, AlignState::M, up.scoreD + GAP_EXTEND,
+                  AlignState::D, up.scoreI + GAP_OPEN, AlignState::I,
+                  cell.scoreD, cell.fromD);
 
-      table->score[i][j] = best;
-      table->move[i][j] = bestMove;
+      bestOfThree(left.scoreM + GAP_OPEN, AlignState::M,
+                  left.scoreI + GAP_EXTEND, AlignState::I,
+                  left.scoreD + GAP_OPEN, AlignState::D, cell.scoreI,
+                  cell.fromI);
+
+      /* i match sono gli unici punteggi > 0 (vedi score.cpp) */
+      cell.isMatch = score > 0;
     }
   }
 }

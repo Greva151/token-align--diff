@@ -40,6 +40,43 @@ dettagli di ogni modifica vedi la storia di git.
   (`a a` → `a`: ora resta la prima `a` e si cancella la seconda, come fa
   `git diff`)
 
+- **Gap affini (algoritmo di Gotoh)**: aprire un buco costa `GAP_OPEN = -8`,
+  allungarlo `GAP_EXTEND = -1`, così un blocco aggiunto o tolto tutto insieme
+  costa meno di tanti token sparsi. Al posto della tabella unica ci sono tre
+  tabelle (M, D, I: l'ultima colonna è una sostituzione, un `Delete` o un
+  `Insert`), in una `struct Cell` per cella con i tre punteggi, i tre `from`
+  per il backtrack e `isMatch`. Teoria in `research/gotoh.md`.
+
+  Fatto un passo alla volta, tenendo la tabella vecchia accanto alla nuova
+  come "oracolo": con `GAP_OPEN = GAP_EXTEND = -2` il migliore dei tre
+  punteggi doveva essere uguale al vecchio `score[i][j]` in **ogni** cella, e
+  l'output identico su tutti i test. Solo dopo sono stati messi i valori veri
+  e tolto il codice vecchio.
+
+  Risultati:
+  - `test1`: l'aggiunta di `sum(1, 2)` non è più spezzata per agganciare
+    l'`1` (`~ - 1 ---> * 2`, poi `+ sum(1, 2)` intero)
+  - `registro`: da 98 a 93 righe, con `if (...) {`, `swapped = true;` e
+    `addGrade(s, 29);` interi invece che in 2 o 3 pezzi
+  - **non risolto**: `minGrade ---> countPassed` resta (vedi `TODO.md`)
+
+  Due lezioni:
+  - **i divieti non erano più divieti**: con il GAP fisso separare due token
+    costava sempre -4, con i gap affini fino a `2 × GAP_OPEN = -16`, e
+    `FORBIDDEN_SCORE = -8` vinceva (`passed ---> false`). Ora vale
+    `2 * GAP_OPEN - 1`, e le regole sulle soglie sono in `src/score.h`
+  - **`GAP_OPEN` va scelto con un esperimento**: con -6 l'esempio di
+    `sum(1, 2)` è un pareggio esatto e non migliora niente, serve -7 o meno
+
+  | `grande_v1` → `grande_v2` | Tempo | Memoria |
+  |---|---|---|
+  | GAP fisso (5 byte per cella) | 3,6 s | 2,9 GB |
+  | gap affini (16 byte per cella) | 5,2 s | 9,3 GB |
+
+  `isMatch` si ricava dal punteggio della sostituzione (i match sono gli unici
+  punteggi > 0), così il riempimento non chiama più `sameText` per ogni cella,
+  e sta nel byte di padding della `struct Cell`, quindi non costa memoria
+
 ## Bug risolti
 
 - **Stati dei commenti a blocchi scambiati** (`ecc6c06`): `stateBlockComment`
@@ -82,6 +119,10 @@ dettagli di ogni modifica vedi la storia di git.
 
 ## Strumenti
 
+- **Test sul prefisso e il suffisso comuni**: `sovrapposizione_f` e
+  `sovrapposizione_inversa_f` (il suffisso non deve sovrapporsi al prefisso;
+  falliscono se si toglie il limite in `countSuffix`), `identici_f`,
+  `vuoto_primo`, `vuoto_secondo` e `vuoti`
 - **Test di regressione**: `test/run_tests.sh` confronta l'output con quello
   atteso in `test/expected/`; si lancia con `make test`. Il test sui commenti
   (`test/commenti_con.cpp` / `commenti_senza.cpp`, `3920df1`) fallisce sulla
@@ -101,5 +142,9 @@ dettagli di ogni modifica vedi la storia di git.
 - **Cartella degli appunti** rinominata da `ricerca/` a `research/`, con i link
   aggiornati in `README.md`, `TODO.md` e negli appunti; nuovo titolo di
   `research/README.md`
+- **`research/gotoh.md`**: teoria dei gap affini, esercizio svolto con le tre
+  tabelle, scelta di `GAP_OPEN`, cosa non risolvono; rimandi da
+  `needleman-wunsch.md` e `funzione-di-score.md`
+- **`README.md`**: sezione "Research log" con il percorso del progetto
 - **`research/automi-e-tokenizer.md`**: nuova sezione sul lexer come
   trasduttore a stati finiti

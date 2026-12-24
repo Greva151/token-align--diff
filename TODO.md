@@ -11,14 +11,16 @@ Nessuno al momento.
 Prefisso e suffisso comuni vengono già saltati (vedi `DONE.md`): quando le
 modifiche sono raccolte in una zona, la tabella copre solo quella. Resta il
 caso peggiore, modifiche sparse in tutto il file: lì la parte in mezzo è quasi
-tutto il file e la tabella resta O(n·m). Sui file da 5000 righe (circa 25 000
-token, `grande_v1` → `grande_v2`) servono ancora circa 2,9 GB; il limite
-pratico con 16 GB di RAM è intorno a 40 000 token per file.
+tutto il file e la tabella resta O(n·m). Con i gap affini ogni cella occupa 16
+byte (tre punteggi, tre `from` e `isMatch`): sui file da 5000 righe (circa
+25 000 token, `grande_v1` → `grande_v2`) servono circa 9,3 GB e 5,2 secondi;
+il limite pratico con 16 GB di RAM è intorno a 30 000 token per file.
 
 ### Hirschberg
 
 Stesso allineamento ottimo con memoria O(n + m), circa il doppio del tempo.
-Teoria in `research/needleman-wunsch.md`.
+Teoria in `research/needleman-wunsch.md`. Con i gap affini serve la versione di
+Myers e Miller (1988), che adatta Hirschberg alle tre tabelle.
 
 ### Allineamento a due livelli
 
@@ -38,18 +40,22 @@ Versione più fine:
   `char`, `bool`, `long`, `short`, `signed`, `unsigned`, `void`, `auto`,
   `wchar_t`, `char8_t`, `char16_t`, `char32_t`
 - tipo contro tipo (`int` → `double`): **piccolo mismatch** (score tra
-  `2 × GAP` e 0), perché cambiare il tipo di una variabile è una modifica
+  `2 × GAP_OPEN` e 0), perché cambiare il tipo di una variabile è una modifica
   normale e l'output diventa "`int` → `double`"
 - tutte le altre coppie di keyword diverse (`int` → `while`,
-  `return` → `class`): **divieto** (score < `2 × GAP`), perché non sono "la
+  `return` → `class`): **divieto** (`FORBIDDEN_SCORE`), perché non sono "la
   stessa cosa modificata" e l'output diventa "cancellato `int`, inserito
   `while`"
 - la stessa idea vale per gli operatori: `+` contro `-` o `<` contro `<=`
   (stessa famiglia: aritmetici, confronto, assegnamento) è un piccolo
   mismatch, mentre `+` contro `->` è un divieto
 
-Promemoria sulla soglia: con la regola "in caso di parità vince la diagonale",
-per vietare una coppia serve uno score **strettamente minore** di `2 × GAP`.
+Promemoria sulle soglie (vedi il commento in `src/score.h`): con i gap affini
+separare due token costa da `2 × GAP_EXTEND` a `2 × GAP_OPEN`, quindi un
+divieto deve stare **sotto** `2 × GAP_OPEN` per perdere sempre. Con
+`FORBIDDEN_SCORE = -8` (il valore di prima) i divieti vincevano quando
+separare voleva dire aprire due buchi nuovi (`passed ---> false` in
+`registro`): per questo ora vale `2 * GAP_OPEN - 1`.
 
 ### Funzioni cancellate che si "trasformano" nella vicina
 
@@ -97,39 +103,22 @@ diversa": la differenza sta nel **contesto** (un token cambiato da solo
 contro tanti token cambiati di fila), e con il GAP fisso ogni buco costa uguale
 ovunque.
 
-**Prossima cosa da provare: i gap affini (sotto).** Sono il modo classico per
-far contare il contesto: un blocco lungo di `-` costa molto meno di tanti `-`
-sparsi. Da verificare con un esperimento: se le due funzioni hanno molta
-struttura in comune (tanti match a +4 su `for`, `(`, `;`, `return`...), la
-trasformazione potrebbe vincere anche con i gap affini.
+**Provati anche i gap affini: non bastano.** Con `GAP_OPEN = -8` e
+`GAP_EXTEND = -1` l'output di `registro` passa da 98 a 93 righe ed è meno
+frammentato, ma `minGrade ---> countPassed` resta. Come previsto in
+`research/gotoh.md` (§10), le due funzioni hanno troppa struttura in comune
+(`for`, `(`, `;`, `return`, `student->`...): ogni match vale +4 e "paga" la
+trasformazione anche quando aprire i buchi costa poco per token.
 
-### Gap affini (algoritmo di Gotoh)
-
-Limite del GAP fisso: aggiungere 10 token di fila costa come aggiungerne 10
-sparsi nel file, ma nel codice un blocco aggiunto tutto insieme è **una**
-modifica, non dieci. È anche la causa delle funzioni che si "trasformano"
-(sopra).
-
-Esempio concreto (`test/test1.cpp` → `test2.cpp`): per `x = x - 1;` contro
-`x = x * 2; sum(1, 2);` l'algoritmo accoppia l'`1` vecchio con l'`1` dentro
-`sum(1, 2)` e spezza l'inserimento in due buchi (punteggio -6), invece di
-`1 → 2` più un inserimento unico (-9). Con `GAP_OPEN = -6` e
-`GAP_EXTEND = -1` i conti si invertono (-9 contro -8) e vince l'allineamento
-"umano".
-
-Idea dei gap affini:
-- **aprire** un buco costa tanto (`GAP_OPEN`, ad esempio -6)
-- **allungarlo** costa poco (`GAP_EXTEND`, ad esempio -1)
-- un buco lungo `k` costa `GAP_OPEN + (k - 1) × GAP_EXTEND`
-- così l'algoritmo preferisce pochi buchi lunghi a tanti buchi corti, che per
-  il codice (righe o blocchi aggiunti/tolti) è molto più naturale
-
-Costo:
-- servono **tre** tabelle invece di una: una per "l'ultimo passo era un match
-  o una sostituzione", una per "sono dentro un buco in alto" e una per "sono
-  dentro un buco a sinistra"
-- complessità sempre O(n·m) in tempo, ma memoria circa tripla
-- teoria e riferimenti in `research/needleman-wunsch.md` (Gotoh, 1982)
+**Idee per il futuro**, tutte basate sul contesto oltre la singola coppia:
+- **allineamento a due livelli** (vedi "Memoria e prestazioni"): a livello di
+  righe le righe di `minGrade` e di `countPassed` sono tutte diverse, quindi
+  escono come blocchi di `-` e `+`
+- **ancore sulle righe uniche** (l'idea del *patience diff* di `git`): si
+  accoppiano prima le righe che compaiono una sola volta in tutti e due i file,
+  e solo fra un'ancora e l'altra si allineano i token
+- **allineamento gerarchico dei blocchi `{ }`** (`research/needleman-wunsch.md`,
+  §9.3): prima si accoppiano i corpi delle funzioni, poi i token dentro
 
 ## Limiti noti (da documentare, non da correggere)
 
