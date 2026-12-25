@@ -161,6 +161,7 @@ The [`research/`](research) folder contains the notes written during development
 - [`automi-e-tokenizer.md`](research/automi-e-tokenizer.md): tokenizers and finite automata theory (DFA, NFA, regular expressions)
 - [`funzione-di-score.md`](research/funzione-di-score.md): how the scoring function and the 2 × GAP threshold are chosen
 - [`gotoh.md`](research/gotoh.md): affine gaps, the three-state automaton behind them, a worked example and how to choose the gap costs
+- [`due-livelli.md`](research/due-livelli.md): two-level alignment (lines first, then tokens inside the changed hunks), the next step against the memory limit
 
 ## Research log
 

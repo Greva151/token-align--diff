@@ -2,9 +2,164 @@
 
 Le cose già fatte sono in [`DONE.md`](DONE.md).
 
+## Quando il progetto è finito
+
+**Il progetto è concluso quando tutte le voci del "Piano fino alla fine" sono
+fatte.** Non si va oltre.
+
+Le regole:
+- **non si aggiungono voci al piano**. Un'idea nuova va in "Dopo la fine" (in
+  fondo al file), che non fa parte del progetto
+- **si possono togliere voci**, se durante il lavoro si scopre che non valgono
+  la pena o non servono più: la voce si sposta in "Scartate" con il motivo
+  (una misura, un esperimento, un ragionamento)
+- ogni voce ha un criterio **"fatta quando"**, così si sa senza dubbi se è
+  chiusa
+- i bug non contano come voci nuove: si correggono sempre
+
 ## Bug aperti
 
 Nessuno al momento.
+
+## Piano fino alla fine
+
+In ordine. Ogni voce si fa un passo alla volta, come prefisso/suffisso e
+Gotoh: prima la teoria (se serve, in `research/`), poi il codice a piccoli
+passi, con `make test` e `make test-debug` a ogni passo.
+
+### Fase 1: memoria e qualità dello score
+
+- [ ] **1. Allineamento a due livelli.** Prima si allineano le **righe**
+  (due righe sono uguali se hanno gli stessi token, quindi spazi e commenti
+  non contano), poi Gotoh sui token solo dentro ogni gruppo di righe cambiate
+  (*hunk*). È lo stesso principio di prefisso e suffisso, applicato anche in
+  mezzo al file. Per confrontare velocemente le righe basta una **funzione
+  hash** (un numero per riga), non una tabella hash. Teoria in
+  [`research/due-livelli.md`](research/due-livelli.md).
+  *Limite:* probabilmente non risolve le funzioni che si "trasformano"
+  (`minGrade` e `countPassed` sono vicine e finiscono nello stesso hunk), e il
+  risultato non è più l'allineamento ottimo sui token: le righe uguali
+  diventano punti fissi.
+  *Fatta quando:* `grande_v1` → `grande_v2` usa circa un centinaio di MB invece
+  di 9,3 GB, e l'output è ragionevole (le differenze rispetto a oggi sono
+  controllate a mano e spiegate).
+
+- [ ] **2. Keyword di tipo e famiglie di operatori.** `int → double` è un
+  mismatch tollerato, `int → while` un divieto; lo stesso per `+ → -` contro
+  `+ → ->`. Si tocca solo `score.cpp`. Dettagli sotto, in "Idee per la
+  funzione di score".
+  *Fatta quando:* le liste sono in `score.cpp`, c'è un test con un cambio di
+  tipo e uno con keyword diverse, e le soglie rispettano le regole di
+  `score.h`.
+
+- [ ] **3. Esperimento: soglia di somiglianza.** Dopo l'allineamento, un
+  gruppo di righe cambiate con meno di una certa percentuale di token uguali
+  si stampa come blocco di `-` più blocco di `+`, invece che come serie di
+  `~`. Proposta per le funzioni che si "trasformano".
+  *Fatta quando:* è misurata su `registro` con più soglie. Se funziona resta
+  (con un'opzione o una costante), se no si scrive il risultato negativo,
+  come per le rinomine.
+
+### Fase 2: strumenti
+
+- [ ] **4. Script di benchmark.** Uno script (come `test/run_tests.sh`) che
+  misura tempo e memoria su tutti i file grandi e stampa una tabella.
+  *Fatta quando:* `make bench` stampa tempo e memoria di ogni caso.
+
+- [ ] **5. Test di proprietà.** Un generatore di file casuali (`rand()` di
+  `<cstdlib>`, oppure un generatore congruenziale lineare scritto a mano) e
+  controlli che devono valere sempre:
+  - rileggendo le azioni si ricostruiscono esattamente i due file di token
+  - su input piccolissimi (5-6 token) il punteggio è uguale a quello trovato
+    provando tutti gli allineamenti (oltre è impossibile: gli allineamenti
+    crescono come i numeri di Delannoy, `research/needleman-wunsch.md` §7.2)
+  *Fatta quando:* migliaia di casi casuali passano, con `make test-debug`.
+
+### Fase 3: algoritmi
+
+- [ ] **6. Myers O(ND), come confronto.** L'algoritmo di `git diff`: il tempo
+  dipende dal numero di differenze *D*, non da *n · m*.
+  *Limite:* calcola un'altra cosa, il minimo numero di `+` e `-` senza il
+  nostro punteggio (graffe, rinomine, divieti, gap affini). Non sostituisce
+  Gotoh: serve a misurare quanto conta il nostro punteggio.
+  *Fatta quando:* c'è un'opzione per usarlo e un confronto scritto
+  (velocità e output su `test1`, `registro`, `grande`) in `research/`.
+
+- [ ] **7. Allineamento a banda.** Se i file sono simili, il cammino migliore
+  resta vicino alla diagonale: si calcola solo una striscia della tabella.
+  *Limite:* il risultato è ottimo solo se il cammino resta nella banda; va
+  controllato, e se esce si allarga la banda e si rifà.
+  *Fatta quando:* dà lo stesso punteggio di Gotoh completo su tutti i test e
+  sui test di proprietà, con le misure di tempo e memoria.
+
+- [ ] **8. Hirschberg con i gap affini (Myers e Miller, 1988).** Memoria
+  lineare con lo stesso allineamento ottimo. La voce più difficile da
+  scrivere bene.
+  *Si può scartare* se dopo i due livelli e la banda nessun caso realistico
+  ha più bisogno di memoria (scrivendo le misure).
+  *Fatta quando:* dà lo stesso punteggio di Gotoh completo su tutti i test e
+  sui test di proprietà.
+
+### Fase 4: output
+
+- [ ] **9. Tabella hash.** Una tabella hash scritta a mano (niente STL): dato
+  un elemento (una riga, un blocco di token, una coppia `vecchio → nuovo`)
+  dice in O(1) se c'è già e gli associa un valore. Serve alle due voci dopo:
+  rinomine coerenti (contare le coppie) e codice spostato (cercare un blocco
+  cancellato fra quelli inseriti). Riusa la funzione hash della voce 1.
+  *Fatta quando:* ha i suoi test unitari (inserimento, ricerca, collisioni,
+  ridimensionamento) con un target `make unit`, e la usa la voce 10.
+
+- [ ] **10. Rinomine coerenti.** Dopo l'allineamento si contano le coppie
+  `vecchio → nuovo` fra identificatori: se `count → total` compare 3 volte,
+  si stampa una volta "rinominato `count` in `total` (3 volte)". Usa la
+  tabella hash della voce 9.
+  *Fatta quando:* su `test1` le tre righe `count ---> total` diventano una.
+
+- [ ] **11. Codice spostato.** Dopo l'allineamento si cercano blocchi
+  cancellati e blocchi inseriti uguali, e si stampano come "spostato dalla
+  riga X alla riga Y" (come `git diff --color-moved`).
+  Usa la tabella hash della voce 9.
+  *Limite:* serve una lunghezza minima, perché un `return 0;` uguale in due
+  punti è una coincidenza, non uno spostamento.
+  *Fatta quando:* c'è un test con una funzione spostata e la soglia è
+  scritta e motivata.
+
+- [ ] **12. Formato dell'output.** Righe di contesto intorno alle modifiche,
+  vista affiancata vecchio/nuovo (opzione), codici di uscita come `diff`
+  (0 se i file sono uguali, 1 se diversi, 2 in caso di errore).
+  *Fatta quando:* le opzioni sono documentate nel messaggio d'uso e nel
+  README, con un test ciascuna.
+
+### Fase 5: rifinitura e progetto finale
+
+- [ ] **13. Tokenizer più completo.** Raw string `R"delim(...)delim"` (uno
+  stato in più e il delimitatore da ricordare in `Lexer`), righe del
+  preprocessore (`#include`, `#define` su più righe), letterali con prefisso
+  (`u8"..."`, `L'a'`).
+  *Fatta quando:* ogni caso ha un test in `test/`.
+
+- [ ] **14. Allineamento gerarchico dei blocchi `{ }`.** Il codice è un albero
+  di blocchi: si allineano prima i blocchi fra loro, poi Gotoh dentro ogni
+  coppia di blocchi, ricorsivamente. È il "matching strutturale" della
+  consegna originale portato fino in fondo.
+  *Limite:* l'allineamento di alberi completo (Zhang e Shasha, circa
+  O(n²·m²)) è impraticabile sui file grandi; si fa la versione gerarchica
+  (`research/needleman-wunsch.md`, §9.3).
+  *Fatta quando:* c'è un'opzione per usarlo, un confronto con Gotoh su
+  `registro` (risolve `minGrade`?) e la teoria in `research/`.
+
+**Quando l'ultima casella è spuntata, il progetto è finito.**
+
+## Scartate
+
+Nessuna per ora.
+
+---
+
+# Dettagli
+
+Le sezioni seguenti approfondiscono alcune voci del piano.
 
 ## Memoria e prestazioni
 
@@ -22,11 +177,14 @@ Stesso allineamento ottimo con memoria O(n + m), circa il doppio del tempo.
 Teoria in `research/needleman-wunsch.md`. Con i gap affini serve la versione di
 Myers e Miller (1988), che adatta Hirschberg alle tre tabelle.
 
-### Allineamento a due livelli
+### Allineamento a due livelli (voce 1)
 
-Prima si allineano le **righe** (molte meno dei token), poi si usa
-Needleman-Wunsch sui token solo dentro le righe cambiate. È l'idea di
-`git diff --word-diff`.
+Prima si allineano le **righe** (molte meno dei token), poi si usa Gotoh sui
+token solo dentro i gruppi di righe cambiate. È l'idea di `git diff
+--word-diff`. Stima su `grande_v1` → `grande_v2`: 104 gruppi di righe
+cambiate, il più grande di 2 righe contro 23; la tabella delle righe è circa
+5000 × 5000 (circa 130 MB), le tabelle dei token quasi niente. Teoria
+completa in [`research/due-livelli.md`](research/due-livelli.md).
 
 ## Idee per la funzione di score
 
@@ -111,22 +269,33 @@ frammentato, ma `minGrade ---> countPassed` resta. Come previsto in
 trasformazione anche quando aprire i buchi costa poco per token.
 
 **Idee per il futuro**, tutte basate sul contesto oltre la singola coppia:
-- **allineamento a due livelli** (vedi "Memoria e prestazioni"): a livello di
-  righe le righe di `minGrade` e di `countPassed` sono tutte diverse, quindi
-  escono come blocchi di `-` e `+`
+- **allineamento a due livelli** (voce 1): da solo probabilmente non basta,
+  perché `minGrade` e `countPassed` sono vicine e finiscono nello stesso
+  gruppo di righe cambiate, dove Gotoh le trasforma come adesso
+- **soglia di somiglianza** (voce 3): stampare come blocchi di `-` e `+` i
+  gruppi di righe con pochi token uguali
 - **ancore sulle righe uniche** (l'idea del *patience diff* di `git`): si
   accoppiano prima le righe che compaiono una sola volta in tutti e due i file,
   e solo fra un'ancora e l'altra si allineano i token
-- **allineamento gerarchico dei blocchi `{ }`** (`research/needleman-wunsch.md`,
-  §9.3): prima si accoppiano i corpi delle funzioni, poi i token dentro
+- **allineamento gerarchico dei blocchi `{ }`** (voce 14,
+  `research/needleman-wunsch.md` §9.3): prima si accoppiano i corpi delle
+  funzioni, poi i token dentro
 
 ## Limiti noti (da documentare, non da correggere)
 
 - **codice spostato**: una funzione spostata esce come cancellazione più
-  inserimento, limite di ogni allineamento globale
+  inserimento, limite di ogni allineamento globale (in parte affrontato dalla
+  voce 11, che lo riconosce *dopo* l'allineamento)
 - **commenti dentro un gruppo**: `printGroup` stampa il testo dal primo
   all'ultimo token, quindi un commento in mezzo alla stessa riga
   (`a /* nota */ b`) viene stampato
 - **pareggi**: quando due allineamenti hanno lo stesso punteggio, la regola
   "vince la diagonale" ne sceglie uno; a volte un umano spezzerebbe il diff in
   un punto diverso
+
+## Dopo la fine
+
+Idee che **non** fanno parte del progetto: qui si scrivono le idee nuove che
+vengono in mente durante il lavoro, senza aggiungerle al piano.
+
+Nessuna per ora.
