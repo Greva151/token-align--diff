@@ -77,6 +77,48 @@ dettagli di ogni modifica vedi la storia di git.
   punteggi > 0), così il riempimento non chiama più `sameText` per ogni cella,
   e sta nel byte di padding della `struct Cell`, quindi non costa memoria
 
+- **Allineamento a due livelli** (voce 1 del piano, teoria in
+  `research/due-livelli.md`): prima le righe, poi Gotoh sui token solo dentro
+  i gruppi di righe cambiate (*hunk*). Pezzi nuovi:
+  - `src/line`: `Line` (indice del primo token, numero di token, hash
+    FNV-1a con un separatore fra i token), `createLineVector` e `sameLine`
+    (prima l'hash, poi il numero di token, poi `sameText`)
+  - `src/line_alignment`: `alignLines`, LCS sulle righe con prefisso e
+    suffisso di righe; nei pareggi vince l'inserimento, così dentro un hunk
+    escono prima i `-` e poi i `+`. Torna `Move::None`, per la casella
+    [0][0] dove il backtrack si ferma (è il primo valore, quindi le caselle
+    azzerate partono da `None`)
+  - `src/needleman_wunsch`: `alignTokens`, Gotoh su un pezzo di token che
+    scrive in un array ricevuto. Sostituisce `needlemanWunsch`, tolta perché
+    nessuno la usava più
+  - `src/hunk`: `findHunk` (un lato senza righe ha 0 token e comincia subito
+    dopo la riga uguale precedente) e `alignByHunks`, che `main` chiama al
+    posto di `needlemanWunsch`
+
+  Verificato pezzo per pezzo con programmi di prova e ASan prima di
+  collegarlo: le righe coprono tutti i token, `sameLine` dà lo stesso
+  risultato del confronto a mano, l'allineamento delle righe è ottimo
+  (uguale a una LCS calcolata a parte), ogni token compare una volta sola.
+
+  | `grande_v1` → `grande_v2` | Tempo | Memoria |
+  |---|---|---|
+  | Gotoh su tutto il file | 6,3 s | 9,3 GB |
+  | a due livelli | 0,08 s | 159 MB |
+
+  Output (`registro` da 93 a 89 righe, controllato a mano):
+  - righe intere invece di pezzi (`return nullptr;`, `addStudent(...);`):
+    Gotoh non può più accoppiare un `;` con quello di una riga lontana
+  - **in parte risolte le funzioni che si "trasformano"**: `countPassed`
+    resta uguale e `hasFailed` esce come blocco di `+`. Non era previsto:
+    nella teoria si pensava che `minGrade` e `countPassed` finissero nello
+    stesso hunk
+  - resta un errore spostato: `minGrade` (tolta) si trasforma nel corpo
+    nuovo di `maxGrade`, perché finiscono nello stesso hunk (vedi
+    `TODO.md`)
+  - i test `sovrapposizione` sono tornati uguali solo dopo aver aggiunto
+    prefisso e suffisso di righe: senza, la LCS accoppiava l'ultima
+    `int a;` invece della prima
+
 ## Bug risolti
 
 - **Stati dei commenti a blocchi scambiati** (`ecc6c06`): `stateBlockComment`
@@ -96,8 +138,8 @@ dettagli di ogni modifica vedi la storia di git.
   (`name`, `data`, `length`). `openAndReadFile` restituisce `nullptr` in caso
   di errore e `deleteSourceFile` accetta `nullptr`: file mancante o cartella
   escono con 1, senza crash né leak
-- **`needlemanWunsch` non stampa**: restituisce un `Alignment` e la stampa la
-  fa `main`. L'algoritmo non dipende più da `print.h` e non riceve
+- **`needlemanWunsch` non stampa** (oggi sostituita da `alignByHunks` e
+  `alignTokens`): restituisce un `Alignment` e la stampa la fa `main`. L'algoritmo non dipende più da `print.h` e non riceve
   `showMatches`
 - **Modulo `score`** separato da `needleman_wunsch`, per provare punteggi
   diversi senza toccare l'algoritmo
@@ -142,6 +184,8 @@ dettagli di ogni modifica vedi la storia di git.
 - **Cartella degli appunti** rinominata da `ricerca/` a `research/`, con i link
   aggiornati in `README.md`, `TODO.md` e negli appunti; nuovo titolo di
   `research/README.md`
+- **`research/due-livelli.md`**: teoria dell'allineamento a due livelli, con
+  l'esercizio sulla LCS e, alla fine, com'è andata davvero
 - **`research/gotoh.md`**: teoria dei gap affini, esercizio svolto con le tre
   tabelle, scelta di `GAP_OPEN`, cosa non risolvono; rimandi da
   `needleman-wunsch.md` e `funzione-di-score.md`

@@ -27,3 +27,10 @@ void deleteAlignment(Alignment *alignment) {
   delete[] alignment->actions;
   delete alignment;
 }
+
+void fillAction(Action *const action, Move move, Token *const token1,
+                Token *const token2) {
+  action->move = move;
+  action->token1 = token1;
+  action->token2 = token2;
+}

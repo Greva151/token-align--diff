@@ -1,7 +1,7 @@
 #include "src/action.h"
 #include "src/char_utils.h"
 #include "src/file_reader.h"
-#include "src/needleman_wunsch.h"
+#include "src/hunk.h"
 #include "src/print.h"
 #include "src/token_vector.h"
 #include "src/tokenizer.h"
@@ -41,7 +41,7 @@ int main(int argc, char **argv) {
   TokenVector *vector2 = tokenizer(buffer2->data);
 
   Alignment *alignment =
-      needlemanWunsch(vector1, vector2, buffer1->data, buffer2->data);
+      alignByHunks(vector1, vector2, buffer1->data, buffer2->data);
 
   const bool showColors = isatty(STDOUT_FILENO);
 

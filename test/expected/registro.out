@@ -1,24 +1,22 @@
 ~ 5     5      50 ---> 100
-+       44     ;
 +       45     }
 +       47     Student *findStudent(Registry *registry, int id) {
 +       48     for (int i = 0; i < registry->count; ++i) {
 +       49     if (registry->students[i].id == id)
 +       50     return &registry->students[i];
 +       51     }
-+       52     return nullptr
++       52     return nullptr;
++       57     return false;
 +       60     if (findStudent(registry, id) != nullptr) {
 +       61     std::cerr << "Matricola gia' presente: " << id << std::endl;
-+       62     return false;
 +       63     }
-- 56           ;
 - 57           }
 - 59           Student *findStudent(Registry *registry, int id) {
 - 60           for (int i = 0; i < registry->count; i++) {
 - 61           if (registry->students[i].id == id)
 - 62           return &registry->students[i];
 - 63           }
-- 64           return nullptr
+- 64           return nullptr;
 +       86     ++
 - 80           ++
 - 81           sum =
@@ -27,28 +25,27 @@
 +       94     (double)
 ~ 92    98     best ---> highest
 +       99     ++
-- 93           ++
-~ 94    100    best ---> highest
-~ 95    101    best ---> highest
-~ 97    103    best ---> highest
-~ 100   106    minGrade ---> countPassed
-~ 101   107    worst ---> passed
-~ 101   107    30 ---> 0
+- 93           ++) {
+- 94           if (student->grades[i] > best)
+- 95           best = student->grades[i];
+- 96           }
+- 97           return best;
+- 98           }
+- 100          int minGrade(const Student *student) {
+- 101          int worst = 30;
+- 102          for (int i = 0; i < student->gradeCount; i++
+~ 103   100    < worst ---> > highest
+~ 104   101    worst ---> highest
+~ 106   103    worst ---> highest
 +       108    ++
-- 102          ++
-~ 103   109    < worst ---> >= PASS_GRADE
-~ 104   110    worst = ---> passed++
-- 104          student->grades[i]
-~ 106   112    worst ---> passed
-~ 109   116    int countPassed ---> bool hasFailed
-- 110          int passed = 0;
-+       117    ++
 - 111          ++
-~ 112   118    >= ---> <
-+       119    return true
-- 113          passed++
-+       121    false
-- 115          passed
++       113    }
++       116    bool hasFailed(const Student *student) {
++       117    for (int i = 0; i < student->gradeCount; ++i) {
++       118    if (student->grades[i] < PASS_GRADE)
++       119    return true;
++       120    }
++       121    return false;
 +       133    ++
 - 127          ++
 +       134    bool swapped = false;
@@ -56,9 +53,9 @@
 - 128          ++
 +       137    {
 +       139    swapped = true;
-+       140    }
 +       142    if (!swapped)
 +       143    break;
++       145    }
 +       150    ++
 - 138          ++
 +       157    ++
@@ -80,9 +77,8 @@
 - 187          ++
 ~ 189   201    -- ---> -=
 +       201    1
-+       214    );
 +       215    addStudent(registry, "Gialli", 105);
-+       216    addStudent(registry, "Doppione", 101
++       216    addStudent(registry, "Doppione", 101);
 ~ 208   222    25 ---> 26
 +       242    s = findStudent(registry, 105);
 +       243    if (s != nullptr) {

@@ -20,5 +20,7 @@ struct Alignment {
 bool sameGroup(const Action *const a1, const Action *const a2);
 Alignment *createAlignment();
 void deleteAlignment(Alignment *alignment);
+void fillAction(Action *const action, Move move, Token *const token1,
+                Token *const token2);
 
 #endif /* ACTION_H */
