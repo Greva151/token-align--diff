@@ -2,7 +2,7 @@
 
 **Structural C++ diff with Needleman-Wunsch.**
 
-A program that compares two versions of a C++ file and describes what changed. Unlike `diff`, which works line by line, the comparison is done **token by token** with the **Needleman-Wunsch** global alignment algorithm (originally from bioinformatics, for DNA and protein sequences). The scoring function is designed for source code:
+A program that compares two versions of a C++ file and describes what changed. Unlike `diff`, which stops at whole lines, it finds the changed lines first and then compares them **token by token** with the **Needleman-Wunsch** global alignment algorithm (originally from bioinformatics, for DNA and protein sequences). The scoring function is designed for source code:
 
 - it gives priority to the **block structure** `{ }`, so nested bodies are aligned correctly;
 - it tolerates "natural" edits, such as renaming a variable or changing a value or a type;
@@ -83,9 +83,19 @@ Gaps are **affine**: a block of *k* inserted (or deleted) tokens costs `GAP_OPEN
 
 How the thresholds are chosen: separating two tokens (one deletion plus one insertion) costs between 2 × GAP_EXTEND = −2, when both extend blocks that are already open, and 2 × GAP_OPEN = −16, when both open new ones. Matches are the only positive scores; tolerated mismatches sit between 0 and −16; forbidden pairs sit below −16, so they always lose: an identifier will never be aligned with a number, it will be deleted and inserted instead.
 
-### 3. Alignment: Needleman-Wunsch with affine gaps (Gotoh)
+### 3. Two levels: lines first, then tokens
 
-Before building the table, the tokens shared at the **start and end** of both files are matched directly, and the table only covers the part in between. When the edits are grouped in one area, this shrinks the table dramatically: on a 5000-line file with a single changed line, memory goes from about 3 GB to under 7 MB.
+Aligning every token of one file with every token of the other needs a table of *n* × *m* cells, which on two 5000-line files (about 25 000 tokens each) means 9.3 GB. But most lines are usually unchanged, so the alignment works in two levels:
+
+1. **Lines.** A line is the sequence of tokens with the same line number, so blank lines, comments and spacing do not count. Each line gets a hash (FNV-1a over the text of its tokens), so two lines are compared with a single integer comparison most of the time. The lines are aligned with a **longest common subsequence**: equal lines are matched, different lines are never paired at this level. Equal lines at the start and end of the files are matched directly, before building the table.
+2. **Hunks.** Between two equal lines there are groups of deleted and inserted lines, the *hunks*. Since their lines are consecutive, each hunk is a contiguous range of tokens in each file.
+3. **Tokens.** Equal lines become token matches. Each hunk is aligned token by token with the algorithm below, so the expensive table only covers the small changed parts.
+
+On `grande_v1` → `grande_v2` (5000 lines, edits scattered over the whole file) this takes 0.08 s and 159 MB, instead of 6.3 s and 9.3 GB. The price is that the result is no longer the optimal token alignment of the whole file: equal lines are fixed points. Most of the time that is what a person expects, since the diff follows the lines.
+
+### 4. Inside a hunk: Needleman-Wunsch with affine gaps (Gotoh)
+
+Before building the table, the tokens shared at the **start and end** of the two ranges are matched directly, and the table only covers the part in between.
 
 With fixed gaps, a single table `score[i][j]` would hold the best score for aligning the first `i` tokens of the old file with the first `j` tokens of the new one. Affine gaps need more: the cost of a deletion depends on whether the previous column was already a deletion (extend) or not (open). So the alignment is seen as an automaton with three states, and each cell keeps one score per state:
 
@@ -98,9 +108,10 @@ Each cell also remembers, for each state, which state it came from. Backtracking
 | | Time | Memory |
 |---|---|---|
 | Tokenizer | O(n) | O(n) |
-| Alignment | O(n · m) | O(n · m), 16 bytes per cell |
+| Lines | O(L₁ · L₂) | O(L₁ · L₂), 8 bytes per cell |
+| Tokens, per hunk | O(h₁ · h₂) | O(h₁ · h₂), 16 bytes per cell |
 
-where *n* and *m* are the number of tokens of the two files (after removing the common prefix and suffix).
+where *L₁* and *L₂* are the numbers of lines and *h₁*, *h₂* the numbers of tokens of a hunk in the two files (always after removing the common prefix and suffix). In the worst case, when almost every line changes, there is a single hunk as large as the files and the token table is O(n · m) again.
 
 ## Building and running
 
@@ -128,7 +139,10 @@ The build is incremental: only modified files are recompiled, including the file
 | `src/token_vector` | dynamic array of tokens |
 | `src/token` | token definition, keyword and operator recognition, token comparison |
 | `src/char_utils` | character classification helpers |
-| `src/needleman_wunsch` | common prefix/suffix, the three alignment tables (Gotoh), backtracking |
+| `src/line` | lines as ranges of tokens, line hashing and comparison |
+| `src/line_alignment` | longest common subsequence on the lines |
+| `src/hunk` | finds the hunks and builds the final alignment, line matches plus Gotoh inside each hunk |
+| `src/needleman_wunsch` | `alignTokens`: common prefix/suffix, the three alignment tables (Gotoh), backtracking, on any range of tokens |
 | `src/score` | the scoring function and the gap costs, kept apart to experiment with different scores |
 | `src/action`, `src/print` | alignment actions and their grouped output |
 | `src/move.h`, `src/state.h`, `src/token_type.h` | enums |
@@ -148,8 +162,8 @@ Test cases in [`test/`](test):
 
 ## Limitations and future work
 
-- **Quadratic memory in the worst case**: stripping the common prefix and suffix helps only when the edits are grouped. With edits scattered over the whole file (`grande_v1` → `grande_v2`) the three tables take about 9.3 GB. Next options: Hirschberg's algorithm (linear memory; Myers and Miller adapted it to affine gaps) or a two-level alignment (lines first, then tokens).
-- **Deleted functions "morph" into their neighbor**: a removed function is shown as a series of renames into the next one, if the two share enough structure. Neither a costlier rename score nor affine gaps fix it (see [`TODO.md`](TODO.md)): every shared `for`, `(` or `return` is a match that pays for the morph. Ideas: a line-level pass, anchors on unique lines (like *patience diff*), or aligning `{ }` blocks first.
+- **Quadratic memory in the worst case**: the two levels make the common case cheap, but if almost every line changes there is a single huge hunk and the token tables take about 9.3 GB again on 25 000 tokens per file. Next options: banded alignment, or Hirschberg's algorithm (linear memory; Myers and Miller adapted it to affine gaps).
+- **Deleted functions "morph" into their neighbor**: a removed function is shown as a series of renames into another one, if the two share enough structure and end up in the same hunk. The two levels fixed part of it, but inside a hunk the problem is the same (see [`TODO.md`](TODO.md)): every shared `for`, `(` or `return` is a match that pays for the morph. Ideas: a similarity threshold on the changed lines, or aligning `{ }` blocks first.
 - **Moved code**: a function moved elsewhere in the file shows up as a deletion plus an insertion, a limitation of any global alignment.
 - **Finer scoring**: distinguish type keywords (`int` → `double`) from control keywords (`while` → `return`), and operators of the same family from unrelated ones.
 
@@ -161,7 +175,7 @@ The [`research/`](research) folder contains the notes written during development
 - [`automi-e-tokenizer.md`](research/automi-e-tokenizer.md): tokenizers and finite automata theory (DFA, NFA, regular expressions)
 - [`funzione-di-score.md`](research/funzione-di-score.md): how the scoring function and the 2 × GAP threshold are chosen
 - [`gotoh.md`](research/gotoh.md): affine gaps, the three-state automaton behind them, a worked example and how to choose the gap costs
-- [`due-livelli.md`](research/due-livelli.md): two-level alignment (lines first, then tokens inside the changed hunks), the next step against the memory limit
+- [`due-livelli.md`](research/due-livelli.md): two-level alignment (lines first, then tokens inside the changed hunks), with a worked example and what happened in practice
 
 ## Research log
 
@@ -178,6 +192,9 @@ This project is also a way for me to learn, so here is the path so far: what I t
    - **affine gaps do not fix the morphing functions**, as the theory had warned. The problem needs context at the level of lines or blocks, not tokens.
 
    The cost: about 3 times the memory (9.3 GB instead of 2.9 GB on the worst case) and 5.2 s instead of 3.6 s.
+8. **A plan, and two levels.** Before going on I wrote down a finite plan in [`TODO.md`](TODO.md): the project ends when those items are done. The first item attacks the memory problem with a two-level alignment, the same idea as `git diff --word-diff`: align the lines first (a longest common subsequence, with one hash per line), then run Gotoh only inside the groups of changed lines. I built it as small separate pieces (lines, line alignment, hunks), each checked on its own with a test program and the sanitizers before connecting it to the rest. Results on the worst case: from 6.3 s and 9.3 GB to 0.08 s and 159 MB. Two surprises:
+   - **it partly fixed the morphing functions**, which I had predicted it would not: in `registro` a new function is now shown as a whole block of `+`. But inside a hunk nothing changed, and another function still morphs into its neighbor.
+   - **ties matter**: the line alignment matched the *last* of two equal lines instead of the first, which broke two tests. Matching the equal lines at the start and end of the files first, as already done for tokens, brought them back.
 
 ## License
 

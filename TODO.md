@@ -29,20 +29,16 @@ passi, con `make test` e `make test-debug` a ogni passo.
 
 ### Fase 1: memoria e qualità dello score
 
-- [ ] **1. Allineamento a due livelli.** Prima si allineano le **righe**
-  (due righe sono uguali se hanno gli stessi token, quindi spazi e commenti
-  non contano), poi Gotoh sui token solo dentro ogni gruppo di righe cambiate
-  (*hunk*). È lo stesso principio di prefisso e suffisso, applicato anche in
-  mezzo al file. Per confrontare velocemente le righe basta una **funzione
-  hash** (un numero per riga), non una tabella hash. Teoria in
-  [`research/due-livelli.md`](research/due-livelli.md).
-  *Limite:* probabilmente non risolve le funzioni che si "trasformano"
-  (`minGrade` e `countPassed` sono vicine e finiscono nello stesso hunk), e il
-  risultato non è più l'allineamento ottimo sui token: le righe uguali
-  diventano punti fissi.
-  *Fatta quando:* `grande_v1` → `grande_v2` usa circa un centinaio di MB invece
-  di 9,3 GB, e l'output è ragionevole (le differenze rispetto a oggi sono
-  controllate a mano e spiegate).
+- [x] **1. Allineamento a due livelli.** Prima si allineano le **righe**
+  (LCS, con hash per confrontarle e prefisso/suffisso di righe), poi Gotoh
+  sui token solo dentro ogni gruppo di righe cambiate (*hunk*). Teoria in
+  [`research/due-livelli.md`](research/due-livelli.md), dettagli in
+  `DONE.md`.
+  *Fatta:* `grande_v1` → `grande_v2` da 6,3 s e 9,3 GB a 0,08 s e 159 MB;
+  `registro` da 93 a 89 righe, con le differenze controllate a mano. Contro
+  le previsioni, risolve in parte le funzioni che si "trasformano"
+  (`countPassed` resta uguale e `hasFailed` esce come blocco di `+`), ma
+  dentro un hunk Gotoh fa quello che faceva prima: vedi sotto.
 
 - [ ] **2. Keyword di tipo e famiglie di operatori.** `int → double` è un
   mismatch tollerato, `int → while` un divieto; lo stesso per `+ → -` contro
@@ -163,28 +159,22 @@ Le sezioni seguenti approfondiscono alcune voci del piano.
 
 ## Memoria e prestazioni
 
-Prefisso e suffisso comuni vengono già saltati (vedi `DONE.md`): quando le
-modifiche sono raccolte in una zona, la tabella copre solo quella. Resta il
-caso peggiore, modifiche sparse in tutto il file: lì la parte in mezzo è quasi
-tutto il file e la tabella resta O(n·m). Con i gap affini ogni cella occupa 16
-byte (tre punteggi, tre `from` e `isMatch`): sui file da 5000 righe (circa
-25 000 token, `grande_v1` → `grande_v2`) servono circa 9,3 GB e 5,2 secondi;
-il limite pratico con 16 GB di RAM è intorno a 30 000 token per file.
+Con l'allineamento a due livelli (voce 1) il caso comune è risolto: su
+`grande_v1` → `grande_v2` (5000 righe, modifiche sparse) servono 0,08 s e
+159 MB, quasi tutti per la tabella delle righe (8 byte per cella). Si
+potrebbe dimezzare senza salvare il `from` e ricalcolandolo nel backtrack.
+
+Resta il **caso peggiore**: se cambiano quasi tutte le righe (due file molto
+diversi, o un file riformattato in modo che cambino anche i token) c'è un
+solo hunk grande quanto il file, e Gotoh al suo interno costa come prima:
+16 byte per cella, circa 9,3 GB per 25 000 token per file. È il caso di cui
+si occupano le voci 7 (banda) e 8 (Hirschberg).
 
 ### Hirschberg
 
 Stesso allineamento ottimo con memoria O(n + m), circa il doppio del tempo.
 Teoria in `research/needleman-wunsch.md`. Con i gap affini serve la versione di
 Myers e Miller (1988), che adatta Hirschberg alle tre tabelle.
-
-### Allineamento a due livelli (voce 1)
-
-Prima si allineano le **righe** (molte meno dei token), poi si usa Gotoh sui
-token solo dentro i gruppi di righe cambiate. È l'idea di `git diff
---word-diff`. Stima su `grande_v1` → `grande_v2`: 104 gruppi di righe
-cambiate, il più grande di 2 righe contro 23; la tabella delle righe è circa
-5000 × 5000 (circa 130 MB), le tabelle dei token quasi niente. Teoria
-completa in [`research/due-livelli.md`](research/due-livelli.md).
 
 ## Idee per la funzione di score
 
@@ -268,10 +258,24 @@ frammentato, ma `minGrade ---> countPassed` resta. Come previsto in
 (`for`, `(`, `;`, `return`, `student->`...): ogni match vale +4 e "paga" la
 trasformazione anche quando aprire i buchi costa poco per token.
 
+**Allineamento a due livelli (voce 1): risolve in parte.** Contro le
+previsioni, `countPassed` ora è riconosciuta come invariata (cambia solo
+`i++` → `++i`) e `hasFailed` esce come blocco intero di `+`. Ma l'errore si
+è spostato: in `registro_v2` anche `maxGrade` è cambiata (`best` →
+`highest`), quindi le sue righe e quelle di `minGrade` (tolta) finiscono
+nello **stesso hunk**, e lì Gotoh trasforma il corpo di `minGrade` nel corpo
+nuovo di `maxGrade`:
+
+```
+- 100          int minGrade(const Student *student) {
+- 101          int worst = 30;
+~ 103   100    < worst ---> > highest
+~ 104   101    worst ---> highest
+```
+
+Dentro un hunk il problema è lo stesso di prima: troppa struttura in comune.
+
 **Idee per il futuro**, tutte basate sul contesto oltre la singola coppia:
-- **allineamento a due livelli** (voce 1): da solo probabilmente non basta,
-  perché `minGrade` e `countPassed` sono vicine e finiscono nello stesso
-  gruppo di righe cambiate, dove Gotoh le trasforma come adesso
 - **soglia di somiglianza** (voce 3): stampare come blocchi di `-` e `+` i
   gruppi di righe con pochi token uguali
 - **ancore sulle righe uniche** (l'idea del *patience diff* di `git`): si
@@ -291,7 +295,12 @@ trasformazione anche quando aprire i buchi costa poco per token.
   (`a /* nota */ b`) viene stampato
 - **pareggi**: quando due allineamenti hanno lo stesso punteggio, la regola
   "vince la diagonale" ne sceglie uno; a volte un umano spezzerebbe il diff in
-  un punto diverso
+  un punto diverso. Succede anche con le righe: fra tante `}` uguali la LCS ne
+  sceglie una qualsiasi
+- **non è più l'allineamento ottimo sui token**: con i due livelli le righe
+  uguali sono punti fissi, e Gotoh non può accoppiare token di hunk diversi.
+  Di solito è un vantaggio (il diff segue le righe), ma righe frequenti come
+  `}` possono fare da ancore sbagliate (`research/due-livelli.md`, §11)
 
 ## Dopo la fine
 

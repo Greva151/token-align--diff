@@ -24,6 +24,7 @@ si trovano i gruppi di righe cambiate e come si usa Gotoh solo dentro quelli.
 12. [Da ricordare per l'implementazione](#12-da-ricordare-per-limplementazione)
 13. [Domande per controllare di aver capito](#13-domande-per-controllare-di-aver-capito)
 14. [Un po' di storia e bibliografia](#14-un-po-di-storia-e-bibliografia)
+15. [Com'è andata nell'implementazione](#15-comè-andata-nellimplementazione)
 
 ---
 
@@ -386,3 +387,49 @@ Bibliografia:
   Communications of the ACM 21, 1978.
 - E. W. Myers, *An O(ND) difference algorithm and its variations*,
   Algorithmica 1, 1986.
+
+## 15. Com'è andata nell'implementazione
+
+Questa sezione è stata scritta dopo aver implementato i due livelli, per
+confrontare la teoria con quello che è successo davvero.
+
+**I pezzi.** `src/line` (le righe e `sameLine`), `src/line_alignment` (la
+LCS, `alignLines`), `src/hunk` (`findHunk` e `alignByHunks`) e
+`alignTokens` in `src/needleman_wunsch`, cioè Gotoh su un pezzo di token.
+Ogni pezzo è stato provato da solo con un programma di prova e i sanitizer,
+prima di collegarlo al resto.
+
+**Le misure** su `grande_v1` → `grande_v2`:
+
+| | Stima (§10) | Misura |
+|---|---|---|
+| tempo | | da 6,3 s a 0,08 s |
+| memoria | circa 130 MB | 159 MB |
+
+La stima era un po' bassa: le celle della tabella delle righe occupano 8 byte
+(un `int` e una `Move`, più il padding), non 6, e le righe sono 4591 e 4534.
+Con prefisso e suffisso di righe la tabella perde le righe uguali agli
+estremi (da 169 a 159 MB).
+
+**Una previsione sbagliata.** Il §11 diceva che le funzioni che si
+"trasformano" probabilmente restavano. In `registro` invece `countPassed`
+ora è riconosciuta come invariata e `hasFailed` esce come blocco di `+`: le
+loro righe non erano nello stesso hunk come si pensava, perché fra le due
+c'erano righe uguali che hanno fatto da punti fissi. Il problema però resta
+dentro gli hunk: `minGrade` (tolta) e `maxGrade` (con `best` → `highest`)
+cambiano quasi tutte le righe, finiscono nello stesso hunk, e Gotoh trasforma
+l'una nell'altra.
+
+**Un pareggio che conta.** Senza prefisso e suffisso di righe, con
+`int a; int a;` contro `int a;` la LCS accoppiava l'**ultima** `int a;`:
+le due scelte valgono uguale, ma prima (con il prefisso sui token) veniva
+accoppiata la prima. Il prefisso di righe ha riportato il comportamento di
+prima, ed è il motivo per cui alla fine è stato aggiunto subito invece che
+"più avanti" (§6).
+
+**L'ordine dentro un hunk.** Il backtrack della LCS parte dalla fine, quindi
+la mossa scelta in un pareggio è l'**ultima** azione dell'hunk: per avere
+prima i `-` e poi i `+` nei pareggi deve vincere l'inserimento, non la
+cancellazione. Era facile sbagliarlo (e infatti all'inizio la regola era
+stata scritta al contrario): l'ha mostrato uno script sull'esempio del §7.
+

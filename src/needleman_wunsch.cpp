@@ -285,20 +285,3 @@ int alignTokens(Token *const *const vector1, const int size1,
   deleteAlignmentTable(table);
   return length;
 }
-
-Alignment *needlemanWunsch(const TokenVector *const vector1,
-                           const TokenVector *const vector2,
-                           const char *const str1, const char *const str2) {
-  const int size1 = vector1->count;
-  const int size2 = vector2->count;
-
-  Alignment *const alignment = createAlignment();
-
-  /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
-   * token del secondo inserito: un'azione per token quindi è `size1 + size2` */
-  alignment->actions = new Action[size1 + size2];
-  alignment->length = alignTokens(vector1->tokens, size1, vector2->tokens,
-                                  size2, str1, str2, alignment->actions);
-
-  return alignment;
-}
