@@ -3,8 +3,10 @@
 
 #include "hunk.h"
 
+#include "action.h"
 #include "line.h"
 #include "line_alignment.h"
+#include "needleman_wunsch.h"
 
 struct Hunk {
   Token *const *tokens1; /* primo token dell'hunk nel file vecchio */
@@ -76,8 +78,38 @@ Alignment *alignByHunks(const TokenVector *const vector1,
   LineAlignment *const lineAlignment =
       alignLines(lineVector1, lineVector2, vector1, vector2, str1, str2);
 
-  Alignment *alignment = createAlignment();
+  Alignment *const alignment = createAlignment();
   alignment->actions = new Action[count1 + count2];
+
+  int pos = 0;
+  int length = 0;
+
+  while (pos < lineAlignment->length) {
+    const LineAction *const action = &lineAlignment->actions[pos];
+
+    if (action->move == Move::Match) {
+      int i = action->line1->index;
+      int j = action->line2->index;
+      const int end = action->line1->index + action->line1->length;
+
+      while (i < end) {
+        fillAction(&alignment->actions[length], Move::Match, vector1->tokens[i],
+                   vector2->tokens[j]);
+        ++length;
+        ++i;
+        ++j;
+      }
+
+      ++pos;
+    } else {
+      Hunk hunk;
+      pos = findHunk(lineAlignment, pos, vector1, vector2, &hunk);
+      length += alignTokens(hunk.tokens1, hunk.size1, hunk.tokens2, hunk.size2,
+                            str1, str2, alignment->actions + length);
+    }
+  }
+
+  alignment->length = length;
 
   deleteLineAlignment(lineAlignment);
   deleteLineVector(lineVector1);
