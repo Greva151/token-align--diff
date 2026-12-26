@@ -218,15 +218,13 @@ static void fillTable(AlignmentTable *const table,
 }
 
 /* conto il numero di token uguali dall'inizio del file */
-static int countPrefix(const TokenVector *const vector1,
-                       const TokenVector *const vector2, const char *const str1,
-                       const char *const str2) {
-  const int size1 = vector1->count;
-  const int size2 = vector2->count;
+static int countPrefix(const Token *const *const vector1, const int size1,
+                       const Token *const *const vector2, const int size2,
+                       const char *const str1, const char *const str2) {
 
   int prefix = 0;
   while (prefix < size1 && prefix < size2 &&
-         sameText(vector1->tokens[prefix], vector2->tokens[prefix], str1, str2))
+         sameText(vector1[prefix], vector2[prefix], str1, str2))
     ++prefix;
 
   return prefix;
@@ -234,29 +232,31 @@ static int countPrefix(const TokenVector *const vector1,
 
 /* conto il numero di token uguali dalla fine del file non prendendo i token che
  * fanno parte del prefisso */
-static int countSuffix(const TokenVector *const vector1,
-                       const TokenVector *const vector2, const char *const str1,
-                       const char *const str2, const int prefix) {
-  const int size1 = vector1->count;
-  const int size2 = vector2->count;
+static int countSuffix(const Token *const *const vector1, const int size1,
+                       const Token *const *const vector2, const int size2,
+                       const char *const str1, const char *const str2,
+                       const int prefix) {
 
   int suffix = 0;
   while (suffix < size1 - prefix && suffix < size2 - prefix &&
-         sameText(vector1->tokens[size1 - 1 - suffix],
-                  vector2->tokens[size2 - 1 - suffix], str1, str2))
+         sameText(vector1[size1 - 1 - suffix], vector2[size2 - 1 - suffix],
+                  str1, str2))
     ++suffix;
 
   return suffix;
 }
 
-Alignment *needlemanWunsch(const TokenVector *const vector1,
-                           const TokenVector *const vector2,
-                           const char *const str1, const char *const str2) {
-  const int size1 = vector1->count;
-  const int size2 = vector2->count;
+/* Gotoh su un pezzo di token (con prefisso e suffisso comuni): scrive le azioni
+ * in `actions` a partire dall'inizio e restituisce quante sono. Può essere
+ * chiamata su un intero file o su un hunk */
+int alignTokens(Token *const *const vector1, const int size1,
+                Token *const *const vector2, const int size2,
+                const char *const str1, const char *const str2,
+                Action *const actions) {
 
-  const int prefix = countPrefix(vector1, vector2, str1, str2);
-  const int suffix = countSuffix(vector1, vector2, str1, str2, prefix);
+  const int prefix = countPrefix(vector1, size1, vector2, size2, str1, str2);
+  const int suffix =
+      countSuffix(vector1, size1, vector2, size2, str1, str2, prefix);
 
   const int middle1 = size1 - prefix - suffix;
   const int middle2 = size2 - prefix - suffix;
@@ -265,35 +265,40 @@ Alignment *needlemanWunsch(const TokenVector *const vector1,
 
   initBorders(table);
 
-  fillTable(table, vector1->tokens + prefix, vector2->tokens + prefix, str1,
-            str2);
-
-  Alignment *alignment = createAlignment();
-
-  /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
-   * token del secondo inserito: un'azione per token quindi è `size1 + size2` */
-  Action *const actions = new Action[size1 + size2];
+  fillTable(table, vector1 + prefix, vector2 + prefix, str1, str2);
 
   int length = 0;
   for (int i = 0; i < prefix; ++i) {
-    fillAction(actions, length, Move::Match, vector1->tokens[i],
-               vector2->tokens[i]);
+    fillAction(actions, length, Move::Match, vector1[i], vector2[i]);
     ++length;
   }
 
-  length += backtrack(table, vector1->tokens + prefix, vector2->tokens + prefix,
-                      actions + prefix);
+  length +=
+      backtrack(table, vector1 + prefix, vector2 + prefix, actions + length);
 
   for (int i = 0; i < suffix; ++i) {
-    fillAction(actions, length, Move::Match,
-               vector1->tokens[size1 - suffix + i],
-               vector2->tokens[size2 - suffix + i]);
+    fillAction(actions, length, Move::Match, vector1[size1 - suffix + i],
+               vector2[size2 - suffix + i]);
     ++length;
   }
 
-  alignment->length = length;
-  alignment->actions = actions;
-
   deleteAlignmentTable(table);
+  return length;
+}
+
+Alignment *needlemanWunsch(const TokenVector *const vector1,
+                           const TokenVector *const vector2,
+                           const char *const str1, const char *const str2) {
+  const int size1 = vector1->count;
+  const int size2 = vector2->count;
+
+  Alignment *const alignment = createAlignment();
+
+  /* il caso peggiore è quando ogni token del primo file viene cancellato e ogni
+   * token del secondo inserito: un'azione per token quindi è `size1 + size2` */
+  alignment->actions = new Action[size1 + size2];
+  alignment->length = alignTokens(vector1->tokens, size1, vector2->tokens,
+                                  size2, str1, str2, alignment->actions);
+
   return alignment;
 }
